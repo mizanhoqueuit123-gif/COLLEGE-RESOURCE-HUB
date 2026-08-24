@@ -1,0 +1,33 @@
+import { ResourceCard, ResourceEmpty } from "@/components/public/ResourceCard";
+import { trpc } from "@/lib/trpc";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { ArrowLeft, Search, SlidersHorizontal } from "lucide-react";
+import { FormEvent, useState } from "react";
+import { Link, useLocation } from "wouter";
+
+export default function Resources() {
+  usePageMeta({ title: "Browse approved academic resources | UIT Resource Hub", description: "Search approved UIT academic resources by title, subject, branch, year, and semester.", jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", name: "Approved academic resources", description: "Browsable approved academic resources from UIT Resource Hub." } });
+  const [location, setLocation] = useLocation();
+  const params = new URLSearchParams(location.split("?")[1] || "");
+  const initialQuery = params.get("q") || "";
+  const branchSlug = params.get("branch") || undefined;
+  const yearParam = Number(params.get("year"));
+  const studyYearId = Number.isInteger(yearParam) && yearParam > 0 ? yearParam : undefined;
+  const resourceTypeSlug = params.get("type") || undefined;
+  const [query, setQuery] = useState(initialQuery);
+  const taxonomy = trpc.public.taxonomy.useQuery(undefined);
+  const { data, isLoading } = trpc.public.resources.useQuery({ query: initialQuery || undefined, branchSlug, studyYearId, resourceTypeSlug, page: 1, pageSize: 12, order: "recent" });
+  const search = (event: FormEvent) => { event.preventDefault(); setLocation(query.trim() ? `/resources?q=${encodeURIComponent(query.trim())}` : "/resources"); };
+  const updateFilter = (key: string, value: string) => { const next = new URLSearchParams(location.split("?")[1] || ""); if (value) next.set(key, value); else next.delete(key); setLocation(`/resources${next.size ? `?${next.toString()}` : ""}`); };
+  return (
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-900">
+      <header className="border-b border-blue-100 bg-[#062b6f] text-white"><div className="container flex min-h-16 items-center gap-4"><nav aria-label="Breadcrumb" className="flex items-center gap-3"><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={16} /> Hub</Link><span aria-hidden="true" className="text-blue-300">/</span><span aria-current="page" className="text-xs font-medium uppercase tracking-[.16em] text-blue-200">Resource catalogue</span></nav></div></header>
+      <main className="container py-10 lg:py-14"><div className="mx-auto max-w-4xl"><p className="blueprint-kicker">Search interface 01</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#062b6f] sm:text-5xl">Find the right academic resource.</h1><p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Search approved UIT materials by title, subject, code, and description. Results remain empty until content has been reviewed and published.</p>
+        <form onSubmit={search} className="mt-8 flex rounded-2xl border border-blue-200 bg-white p-2 shadow-[0_18px_45px_-30px_rgba(15,55,130,.45)]"><Search className="ml-3 self-center text-blue-700" size={21} /><label className="sr-only" htmlFor="catalogue-search">Search resources</label><input id="catalogue-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by title, subject, or code" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none placeholder:text-slate-400" /><button className="rounded-xl bg-[#0b4eb3] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#062b6f] active:scale-[.97]">Search</button></form>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">{isLoading ? "Loading approved resources…" : `${data?.items.length ?? 0} resource${(data?.items.length ?? 0) === 1 ? "" : "s"} found`}</p>{branchSlug || studyYearId || resourceTypeSlug ? <div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">{branchSlug ? `Branch: ${branchSlug.toUpperCase()}` : null}{branchSlug && studyYearId ? " · " : null}{studyYearId ? `Year ${studyYearId}` : null}{resourceTypeSlug ? ` · ${resourceTypeSlug.replace(/-/g, " ")}` : null}</span><Link href={initialQuery ? `/resources?q=${encodeURIComponent(initialQuery)}` : "/resources"} className="text-xs font-semibold text-blue-700">Clear filters</Link></div> : null}</div><span className="inline-flex items-center gap-2 text-sm font-medium text-slate-500"><SlidersHorizontal size={16} /> Live filters</span></div>
+        <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3"><label className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Branch<select value={branchSlug || ""} onChange={event => updateFilter("branch", event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium normal-case tracking-normal text-slate-800"><option value="">All branches</option>{taxonomy.data?.branches.map(branch => <option key={branch.id} value={branch.slug}>{branch.code} · {branch.name}</option>)}</select></label><label className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Study year<select value={studyYearId ? String(studyYearId) : ""} onChange={event => updateFilter("year", event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium normal-case tracking-normal text-slate-800"><option value="">All study years</option>{taxonomy.data?.studyYears.map(year => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label><label className="text-xs font-bold uppercase tracking-[.12em] text-slate-500">Document type<select value={resourceTypeSlug || ""} onChange={event => updateFilter("type", event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium normal-case tracking-normal text-slate-800"><option value="">All types</option>{taxonomy.data?.resourceTypes.map(type => <option key={type.id} value={type.slug}>{type.name}</option>)}</select></label></div>
+        <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{isLoading ? Array.from({ length: 6 }, (_, index) => <div className="h-72 animate-pulse rounded-[1.35rem] bg-slate-200/70" key={index} />) : data?.items.length ? data.items.map(resource => <ResourceCard resource={resource} key={resource.id} />) : <ResourceEmpty label={initialQuery ? "No approved resources matched that search." : undefined} />}</section>
+      </div></main>
+    </div>
+  );
+}

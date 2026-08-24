@@ -1,0 +1,43 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { getAcademicTaxonomy, getPublicHomeData, getPublicResourceBySlug, listPublicResources, recordResourceEvent, toggleBookmark } from "../db";
+import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
+
+const filters = z.object({
+  query: z.string().trim().max(80).optional(),
+  branchSlug: z.string().trim().max(180).optional(),
+  studyYearId: z.number().int().positive().optional(),
+  semesterId: z.number().int().positive().optional(),
+  subjectSlug: z.string().trim().max(220).optional(),
+  resourceTypeSlug: z.string().trim().max(120).optional(),
+  importantOnly: z.boolean().optional(),
+  order: z.enum(["recent", "popular"]).optional(),
+  page: z.number().int().positive().max(10000).default(1),
+  pageSize: z.number().int().positive().max(24).default(12),
+});
+
+export const publicRouter = router({
+  home: publicProcedure.query(() => getPublicHomeData()),
+  taxonomy: publicProcedure.query(() => getAcademicTaxonomy()),
+  resources: publicProcedure.input(filters).query(async ({ input }) => {
+    const { page, pageSize, ...rest } = input;
+    const items = await listPublicResources({ ...rest, limit: pageSize, offset: (page - 1) * pageSize });
+    return { items, page, pageSize, hasMore: items.length === pageSize };
+  }),
+  resource: publicProcedure.input(z.object({ slug: z.string().trim().min(1).max(260) })).query(async ({ input }) => {
+    const resource = await getPublicResourceBySlug(input.slug);
+    if (!resource) throw new TRPCError({ code: "NOT_FOUND", message: "Approved resource not found." });
+    return resource;
+  }),
+  recordView: publicProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    const recorded = await recordResourceEvent(input.resourceId, "view", ctx.user?.id);
+    if (!recorded) throw new TRPCError({ code: "NOT_FOUND", message: "Approved resource not found." });
+    return { success: true };
+  }),
+  recordDownload: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    const recorded = await recordResourceEvent(input.resourceId, "download", ctx.user.id);
+    if (!recorded) throw new TRPCError({ code: "NOT_FOUND", message: "Approved resource not found." });
+    return { success: true };
+  }),
+  toggleBookmark: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ input, ctx }) => toggleBookmark(ctx.user.id, input.resourceId)),
+});
