@@ -29,11 +29,22 @@ describe("Supabase server credentials", () => {
     expect(Number(rows[0]?.reachable)).toBe(1);
   });
 
-  it("contains the migrated public academic schema and serves a live public query", async () => {
+  it("contains the migrated public academic schema and serves the seeded B.Tech taxonomy", async () => {
     const tables = await getSupabaseSql()<Array<{ table_name: string }>>`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','branches','study_years','semesters','subjects','resource_types','tags','resources','resource_tags','permissions','user_permissions','bookmarks','reports','announcements','resource_events','audit_logs','settings') ORDER BY table_name`;
     expect(tables).toHaveLength(17);
     const home = await getPublicHomeData();
-    expect(home.stats).toEqual({ branches: 6, semesters: 8, subjects: 0, resources: 0 });
+    expect(home.stats).toMatchObject({ branches: 6, semesters: 8, resources: 0 });
+    expect(home.stats.subjects).toBeGreaterThanOrEqual(252);
+    const aeieSemesterFive = await getSupabaseSql()<Array<{ name: string }>>`
+      SELECT s.name
+      FROM subjects s
+      JOIN branches b ON b.id = s.branch_id
+      JOIN semesters sem ON sem.id = s.semester_id
+      WHERE b.code = 'AEIE' AND sem.semester_number = 5
+    `;
+    expect(aeieSemesterFive.map(subject => subject.name)).toEqual(expect.arrayContaining([
+      "Control Systems", "Microprocessors and Microcontrollers", "Industrial Instrumentation",
+    ]));
   });
 
   it("initializes the server-only Supabase storage client without exposing credentials", async () => {

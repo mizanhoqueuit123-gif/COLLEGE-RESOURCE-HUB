@@ -36,6 +36,10 @@ The dashboard was reloaded after serializing student queries and increasing the 
 
 The functional dashboard upload form was verified in an authenticated super-admin session. It exposes title, file, branch, study year, semester, subject, resource type, academic-year, and description controls. Selecting CSE revealed the live `CSE101 · Fundamentals of Computing` subject option from the database.
 
+After reseeding the academic taxonomy, the authenticated upload form's AEIE subject selector exposed the new live subject catalog, including `AEIE501 · Control Systems`, `AEIE502 · Microprocessors and Microcontrollers`, and `AEIE503 · Industrial Instrumentation`.
+
+With AEIE, 3rd Year, and 5th Semester selected, the upload form correctly narrowed the subject list to Control Systems, Microprocessors and Microcontrollers, Industrial Instrumentation, Process Control, and Digital Signal Processing.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

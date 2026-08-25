@@ -48,3 +48,5 @@
 - [x] Save an authenticated super-admin footer disclaimer update and verify the public footer refreshes from the live setting.
 - [x] Update the local super-administrator account with the user-supplied email and password, then verify the revised protected session.
 - [x] Replace the dashboard upload placeholder with a secure resource-upload form that stores validated files, taxonomy selections, and pending resource metadata in the live database.
+- [x] Seed a structured baseline of standard B.Tech subjects across UIT branches and semesters without overwriting existing subjects.
+- [x] Add AEIE third-year core subjects, including Control Systems, Microprocessors, and Industrial Instrumentation, and verify they appear in the dashboard upload form.
