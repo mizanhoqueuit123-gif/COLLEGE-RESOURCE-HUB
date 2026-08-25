@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "seed:academic": "node scripts/seed-academic.mjs",
-    "bootstrap:local-admin": "tsx scripts/bootstrap-local-admin.mjs"
+    "bootstrap:local-admin": "tsx scripts/bootstrap-local-admin.mjs",
+    "update:local-admin": "tsx scripts/update-local-admin.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

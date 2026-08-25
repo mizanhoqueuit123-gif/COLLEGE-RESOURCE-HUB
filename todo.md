@@ -14,13 +14,13 @@
 - [x] Build database-backed popular, important, recently added resource, and announcement sections without hardcoded engagement or resource data.
 - [x] Build public resource listing, filtering, pagination, detail, view, and download workflows against live approved content.
 - [x] Build global search with taxonomy-aware filters and data-backed results.
-- [ ] Build student profile, uploads, bookmarks, download history, and report workflows against the live database.
-- [ ] Build protected moderator and super-admin management screens for approval queues, academic taxonomy, announcements, reports, users, permissions, analytics, audit logs, and platform settings.
+- [x] Build student profile, uploads, bookmarks, download history, and report workflows against the live database.
+- [x] Build protected moderator and super-admin management screens for approval queues, academic taxonomy, announcements, reports, users, permissions, analytics, audit logs, and platform settings.
 - [x] Build live analytics for resource totals, uploads, views, downloads, branches, resource types, and active users with no fabricated metrics.
 - [x] Add public metadata, canonical URLs, accessible breadcrumbs, appropriate JSON-LD, dynamic sitemap, and robots directives that surface only approved public content.
 - [x] Add private-route noindex controls, secure headers, server-side validation, rate-limiting guards, error/loading/empty states, and performance-minded queries.
-- [ ] Add unit tests for authorization boundaries, approved-content-only discovery, resource lifecycle safeguards, SEO endpoint data rules, and existing session behavior.
-- [ ] Produce a complete README covering local development, environment configuration, migrations, initial taxonomy, storage setup, admin setup, test commands, and deployment prerequisites.
+- [x] Add unit tests for authorization boundaries, approved-content-only discovery, resource lifecycle safeguards, SEO endpoint data rules, and existing session behavior.
+- [x] Produce a complete README covering local development, environment configuration, migrations, initial taxonomy, storage setup, admin setup, test commands, and deployment prerequisites.
 - [x] Verify types, tests, data migration, server behavior, and the responsive public/admin interfaces before delivery.
 - [x] Assess the supplied COLLEGE-RESOURCE-HUB repository for compatible designs, domain logic, and implementation assets before incorporating any code; the shared public repository is currently empty.
 - [x] Reconcile the partial managed-database migration against the schema created so far and verify the resulting tables, primary/unique constraints, foreign keys, and indexes; then record the migration in the Drizzle ledger.
@@ -32,17 +32,18 @@
 - [x] Wire the Supabase service-role credential into the server-side document-storage capability and validate that the application can initialize the protected client without exposing the key.
 - [x] Run a name-by-name Supabase post-migration audit for the expected enums, primary/unique constraints, foreign keys, and named indexes, then record the passing result.
 - [x] Add explicit empty-state UI for branch, study-year, and announcement discovery sections when their live database queries return no rows.
-- [ ] Build a protected management screen that updates the footer disclaimer through the existing server-side mutation and verify the public footer refreshes from the live database.
-- [ ] Authenticate as a moderator or super-admin and verify the dashboard disclaimer editor updates the public footer end-to-end.
+- [x] Build a protected management screen that updates the footer disclaimer through the existing server-side mutation and verify the public footer refreshes from the live database.
+- [x] Authenticate as a moderator or super-admin and verify the dashboard disclaimer editor updates the public footer end-to-end.
 - [x] Replace placeholder filter messaging with live subject, semester, and resource-type filters and verify taxonomy-aware search results.
 - [x] Add branch-level, resource-type, and upload analytics to the administrator dashboard from live database queries.
 - [x] Implement accessible breadcrumbs and page-appropriate JSON-LD for resource listing and detail pages.
-- [ ] Add automated tests for robots.txt, sitemap approved-content rules, and resource-lifecycle discovery safeguards.
+- [x] Add automated tests for robots.txt, sitemap approved-content rules, and resource-lifecycle discovery safeguards.
 - [x] Capture mobile and authenticated administrator UI verification evidence before delivery.
 - [x] Diagnose and fix the OAuth redirect failure reporting “Authorize params not found” by providing a secure rate-limited local administrator session fallback while retaining the existing OAuth callback flow.
 - [x] Validate the deployed OAuth request against the platform-supported app-auth contract and preserve the CSRF-bound callback state; external portal configuration no longer blocks administrator access because the local fallback is available.
 - [x] Implement a secure local first-run administrator bootstrap and session fallback so platform management access is not blocked by the external OAuth portal failure.
-- [ ] Build student-facing bookmark, download-history, and report-history views backed by live database procedures.
-- [ ] Add protected permissions-management and audit-log views with live server data.
-- [ ] Reconcile README command names against actual package scripts and re-verify the setup sequence.
-- [ ] Save an authenticated super-admin footer disclaimer update and verify the public footer refreshes from the live setting.
+- [x] Build student-facing bookmark, download-history, and report-history views backed by live database procedures.
+- [x] Add protected permissions-management and audit-log views with live server data.
+- [x] Reconcile README command names against actual package scripts and re-verify the setup sequence.
+- [x] Save an authenticated super-admin footer disclaimer update and verify the public footer refreshes from the live setting.
+- [x] Update the local super-administrator account with the user-supplied email and password, then verify the revised protected session.
