@@ -42,9 +42,9 @@ export type PublicResourceFilters = { query?: string; branchSlug?: string; study
 
 export async function listPublicResources(filters: PublicResourceFilters = {}) {
   const sql = getSupabaseSql(); const query = filters.query?.trim() || null; const limit = filters.limit ?? 12; const offset = filters.offset ?? 0;
-  return sql`SELECT r.id, r.title, r.slug, r.description, r.academic_year AS "academicYear", r.view_count AS "viewCount", r.download_count AS "downloadCount", r.is_important AS "isImportant", r.created_at AS "createdAt", b.code AS "branchCode", b.name AS "branchName", b.slug AS "branchSlug", s.name AS "subjectName", s.code AS "subjectCode", s.slug AS "subjectSlug", se.label AS "semesterLabel", y.label AS "studyYearLabel", rt.name AS "resourceTypeName", rt.slug AS "resourceTypeSlug"
-    FROM resources r JOIN branches b ON b.id=r.branch_id JOIN subjects s ON s.id=r.subject_id JOIN semesters se ON se.id=r.semester_id JOIN study_years y ON y.id=r.study_year_id JOIN resource_types rt ON rt.id=r.resource_type_id
-    WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND (${filters.branchSlug ?? null}::text IS NULL OR b.slug=${filters.branchSlug ?? null}) AND (${filters.studyYearId ?? null}::int IS NULL OR r.study_year_id=${filters.studyYearId ?? null}) AND (${filters.semesterId ?? null}::int IS NULL OR r.semester_id=${filters.semesterId ?? null}) AND (${filters.subjectSlug ?? null}::text IS NULL OR s.slug=${filters.subjectSlug ?? null}) AND (${filters.resourceTypeSlug ?? null}::text IS NULL OR rt.slug=${filters.resourceTypeSlug ?? null}) AND (${filters.importantOnly ?? false} = false OR r.is_important = true) AND (${query}::text IS NULL OR r.title ILIKE '%' || ${query} || '%' OR COALESCE(r.description,'') ILIKE '%' || ${query} || '%' OR s.name ILIKE '%' || ${query} || '%' OR s.code ILIKE '%' || ${query} || '%')
+  return sql`SELECT r.id, r.title, r.slug, r.description, r.academic_year AS "academicYear", r.view_count AS "viewCount", r.download_count AS "downloadCount", r.is_important AS "isImportant", r.created_at AS "createdAt", b.code AS "branchCode", b.name AS "branchName", b.slug AS "branchSlug", r.subject_name AS "subjectName", s.code AS "subjectCode", s.slug AS "subjectSlug", se.label AS "semesterLabel", y.label AS "studyYearLabel", rt.name AS "resourceTypeName", rt.slug AS "resourceTypeSlug"
+    FROM resources r JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN semesters se ON se.id=r.semester_id JOIN study_years y ON y.id=r.study_year_id JOIN resource_types rt ON rt.id=r.resource_type_id
+    WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND (${filters.branchSlug ?? null}::text IS NULL OR b.slug=${filters.branchSlug ?? null}) AND (${filters.studyYearId ?? null}::int IS NULL OR r.study_year_id=${filters.studyYearId ?? null}) AND (${filters.semesterId ?? null}::int IS NULL OR r.semester_id=${filters.semesterId ?? null}) AND (${filters.subjectSlug ?? null}::text IS NULL OR s.slug=${filters.subjectSlug ?? null}) AND (${filters.resourceTypeSlug ?? null}::text IS NULL OR rt.slug=${filters.resourceTypeSlug ?? null}) AND (${filters.importantOnly ?? false} = false OR r.is_important = true) AND (${query}::text IS NULL OR r.title ILIKE '%' || ${query} || '%' OR COALESCE(r.description,'') ILIKE '%' || ${query} || '%' OR r.subject_name ILIKE '%' || ${query} || '%' OR COALESCE(s.code,'') ILIKE '%' || ${query} || '%')
     ORDER BY ${filters.order === "popular" ? sql`r.download_count DESC, r.view_count DESC` : sql`r.created_at DESC`} LIMIT ${limit} OFFSET ${offset}`;
 }
 
@@ -63,7 +63,7 @@ export async function getPublicHomeData() {
 }
 
 export async function getPublicResourceBySlug(slug: string) {
-  const rows = await getSupabaseSql()`SELECT r.*, b.id AS branch_id_ref,b.code AS branch_code,b.name AS branch_name,b.slug AS branch_slug,s.id AS subject_id_ref,s.code AS subject_code,s.name AS subject_name,s.slug AS subject_slug,se.id AS semester_id_ref,se.label AS semester_label,y.id AS study_year_id_ref,y.label AS study_year_label,rt.id AS resource_type_id_ref,rt.name AS resource_type_name,rt.slug AS resource_type_slug FROM resources r JOIN branches b ON b.id=r.branch_id JOIN subjects s ON s.id=r.subject_id JOIN semesters se ON se.id=r.semester_id JOIN study_years y ON y.id=r.study_year_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND r.slug=${slug} LIMIT 1`;
+  const rows = await getSupabaseSql()`SELECT r.*, b.id AS branch_id_ref,b.code AS branch_code,b.name AS branch_name,b.slug AS branch_slug,s.id AS subject_id_ref,s.code AS subject_code,s.slug AS subject_slug,se.id AS semester_id_ref,se.label AS semester_label,y.id AS study_year_id_ref,y.label AS study_year_label,rt.id AS resource_type_id_ref,rt.name AS resource_type_name,rt.slug AS resource_type_slug FROM resources r JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN semesters se ON se.id=r.semester_id JOIN study_years y ON y.id=r.study_year_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND r.slug=${slug} LIMIT 1`;
   const row = rows[0]; if (!row) return undefined;
   return { resource: { id: row.id, title: row.title, slug: row.slug, description: row.description, academicYear: row.academic_year, fileKey: row.file_key, fileName: row.file_name, fileSize: row.file_size, mimeType: row.mime_type, viewCount: row.view_count, downloadCount: row.download_count, isImportant: row.is_important, createdAt: row.created_at }, branch: { id: row.branch_id_ref, code: row.branch_code, name: row.branch_name, slug: row.branch_slug }, subject: { id: row.subject_id_ref, code: row.subject_code, name: row.subject_name, slug: row.subject_slug }, semester: { id: row.semester_id_ref, label: row.semester_label }, studyYear: { id: row.study_year_id_ref, label: row.study_year_label }, resourceType: { id: row.resource_type_id_ref, name: row.resource_type_name, slug: row.resource_type_slug } };
 }
@@ -100,14 +100,14 @@ export async function getAdminDashboard() {
 }
 
 export async function listPendingResources() {
-  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 50`;
+  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 50`;
 }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectId: number; resourceTypeId: number; academicYear: string; file?: ResourceFileInput; externalLink?: string }) {
+export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectName: string; resourceTypeId: number; academicYear: string; file?: ResourceFileInput; externalLink?: string }) {
   const sql = getSupabaseSql();
-  const taxonomy = await sql`SELECT s.id FROM subjects s WHERE s.id=${input.subjectId} AND s.branch_id=${input.branchId} AND s.study_year_id=${input.studyYearId} AND s.semester_id=${input.semesterId} AND EXISTS (SELECT 1 FROM resource_types rt WHERE rt.id=${input.resourceTypeId} AND rt.is_active=true)`;
-  if (!taxonomy[0]) throw new Error("The selected subject does not match the chosen academic taxonomy.");
+  const taxonomy = await sql`SELECT b.id FROM branches b WHERE b.id=${input.branchId} AND b.is_active=true AND EXISTS (SELECT 1 FROM study_years y WHERE y.id=${input.studyYearId} AND y.is_active=true) AND EXISTS (SELECT 1 FROM semesters sem WHERE sem.id=${input.semesterId} AND sem.is_active=true) AND EXISTS (SELECT 1 FROM resource_types rt WHERE rt.id=${input.resourceTypeId} AND rt.is_active=true)`;
+  if (!taxonomy[0]) throw new Error("The selected branch, study year, semester, or resource type is not active.");
   if (Boolean(input.file) === Boolean(input.externalLink)) throw new Error("Provide either a direct PDF/ZIP upload or an external resource link.");
   const externalLink = input.externalLink ? validateExternalResourceUrl(input.externalLink) : null;
   const uploadedFile = input.file ? await uploadPendingResourceFile(userId, input.file) : null;
@@ -116,8 +116,9 @@ export async function submitResource(userId: number, input: { title: string; des
   const fileSize = externalLink ? 0 : input.file!.size;
   const mimeType = externalLink ? "text/uri-list" : input.file!.mimeType;
   const slug = `${slugify(input.title)}-${nanoid(8).toLowerCase()}`;
-  const rows = await sql`INSERT INTO resources (title,slug,description,subject_id,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by) VALUES (${input.title},${slug},${input.description ?? null},${input.subjectId},${input.branchId},${input.studyYearId},${input.semesterId},${input.resourceTypeId},${input.academicYear},${fileKey},${fileName},${fileSize},${mimeType},'pending','private',${userId}) RETURNING id,slug`;
-  await writeAuditLog(userId, "resource.submitted", "resource", String(rows[0].id), externalLink ? { externalLink, storageUsed: false } : { fileName, mimeType, size: fileSize, storageUsed: true });
+  const subjectName = input.subjectName.trim().replace(/\s+/g, " ");
+  const rows = await sql`INSERT INTO resources (title,slug,description,subject_id,subject_name,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by) VALUES (${input.title},${slug},${input.description ?? null},${null},${subjectName},${input.branchId},${input.studyYearId},${input.semesterId},${input.resourceTypeId},${input.academicYear},${fileKey},${fileName},${fileSize},${mimeType},'pending','private',${userId}) RETURNING id,slug`;
+  await writeAuditLog(userId, "resource.submitted", "resource", String(rows[0].id), externalLink ? { subjectName, externalLink, storageUsed: false } : { subjectName, fileName, mimeType, size: fileSize, storageUsed: true });
   return rows[0];
 }
 
@@ -129,7 +130,7 @@ export async function createResourceReport(userId: number, resourceId: number, r
 }
 
 export async function getStudentBookmarks(userId: number) {
-  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.created_at AS "createdAt",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM bookmarks bm JOIN resources r ON r.id=bm.resource_id JOIN branches b ON b.id=r.branch_id JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE bm.user_id=${userId} AND r.status='approved' AND r.visibility='public' ORDER BY bm.created_at DESC`;
+  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.created_at AS "createdAt",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM bookmarks bm JOIN resources r ON r.id=bm.resource_id JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE bm.user_id=${userId} AND r.status='approved' AND r.visibility='public' ORDER BY bm.created_at DESC`;
 }
 
 export async function getSignedResourceDownload(userId: number, resourceId: number) {

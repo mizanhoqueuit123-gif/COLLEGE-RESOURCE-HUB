@@ -53,3 +53,10 @@
 - [x] Enforce an exact 2 MB maximum for direct resource uploads and restrict stored upload files to PDF and ZIP formats.
 - [x] Support a validated optional Google Drive or OneDrive external resource link when no direct file is uploaded.
 - [x] Update upload-form guidance and tests for compressed-PDF/external-link storage conservation rules.
+- [x] Replace the upload-form subject dropdown with validated manual subject-name entry.
+- [x] Persist typed subject names safely with pending resources without requiring future subject-table maintenance.
+- [x] Preserve existing resource discovery, review, and historical subject associations while validating typed-subject submissions.
+- [x] Submit a real pending resource with a manually typed subject and verify its saved resource subject text, null subject reference, recent-upload entry, and pending-review visibility.
+- [x] Inspect the typed-subject resource after approval-state handling to verify manual subject labels remain compatible with catalogue and detail rendering.
+- [x] Verify a typed-subject pending resource appears in the submitting student’s dashboard recent-upload history.
+- [x] Verify an approved typed-subject resource renders its manual subject label in both public catalogue and detail responses.
