@@ -108,3 +108,6 @@
 - [x] Restrict pending and approved resource removal to super-admin users and prove moderators are denied.
 - [x] Verify pending and approved removal with isolated live fixtures, including disappearance from management and public discovery, without touching user content.
 - [x] Replace the browser-native removal confirmation with an in-app accessible confirmation dialog and re-verify both isolated fixture removals.
+- [x] Inspect public catalogue and super-admin resource data contracts for the database-created upload timestamp.
+- [x] Display a user-friendly database-backed upload date and time on public catalogue cards and super-admin pending/approved resource cards.
+- [x] Add timestamp rendering coverage and verify the live public and admin interfaces.

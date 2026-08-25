@@ -99,3 +99,9 @@ For final live workflow verification, two isolated external-link fixtures were c
 On 2026-08-25, each isolated fixture was removed through the dashboard’s in-app confirmation dialog. The pending queue fell from one item to zero, and the published management list fell from two items to one. The remaining published resource was the user-confirmed AEIE Notes document, confirming that no user content was removed during the verification.
 
 The former public URL for the removed approved fixture then resolved to the application’s `This approved resource is unavailable.` state with a `Browse resources` link. This verifies that removal is reflected in public-detail access as well as the super-admin management lists.
+
+## Upload timestamp display
+
+On 2026-08-25, the live public catalogue rendered the real approved AEIE Notes resource with `Uploaded on: Aug 25, 2026, 6:00 AM`. The label is formatted in the browser’s local time from the database-derived `createdAt` value returned by the public resource query.
+
+The authenticated super-admin dashboard rendered the same approved resource with the identical visible `Uploaded on: Aug 25, 2026, 6:00 AM` label in its Approved resources management card. Pending-resource and Recent uploads cards use the same shared formatter against their existing database `createdAt` values.

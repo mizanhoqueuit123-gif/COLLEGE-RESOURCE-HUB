@@ -1,4 +1,5 @@
 import { ArrowUpRight, Bookmark, Eye, FileText, GraduationCap, Sparkles } from "lucide-react";
+import { formatUploadTimestamp } from "@/lib/formatUploadTimestamp";
 import { Link } from "wouter";
 
 type Resource = {
@@ -22,6 +23,7 @@ export function ResourceCard({ resource }: { resource: Resource | any }) {
       <div className="relative mt-5 flex flex-wrap gap-2 text-[11px] font-medium text-slate-600">
         <span className="rounded-md bg-slate-100 px-2 py-1">{resource.branchCode}</span><span className="rounded-md bg-slate-100 px-2 py-1">{resource.subjectCode}</span><span className="rounded-md bg-slate-100 px-2 py-1">{resource.semesterLabel}</span>
       </div>
+      <p className="relative mt-4 text-xs font-medium text-slate-500">{formatUploadTimestamp(resource.createdAt)}</p>
       <div className="relative mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
         <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Eye size={14} /> {resource.viewCount} views</span>
         <Link href={`/resource/${resource.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-[#0b3b8c] transition group-hover:gap-2">Open <ArrowUpRight size={15} /></Link>
