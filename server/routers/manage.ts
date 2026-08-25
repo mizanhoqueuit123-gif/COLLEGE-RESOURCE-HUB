@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
+import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getSupabaseAdmin } from "../supabase";
@@ -15,6 +15,10 @@ export const managementRouter = router({
   pendingResources: protectedProcedure.query(({ ctx }) => {
     assertCapability(ctx.user.institutionRole, "resourceReview");
     return listPendingResources();
+  }),
+  previewPendingResource: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "resourceReview");
+    return getPendingResourcePreview(input.resourceId);
   }),
   taxonomy: protectedProcedure.query(({ ctx }) => {
     assertCapability(ctx.user.institutionRole, "taxonomyManage");

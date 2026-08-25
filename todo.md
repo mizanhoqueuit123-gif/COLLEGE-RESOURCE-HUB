@@ -83,3 +83,8 @@
 - [x] Add automated approval-to-catalogue-subject synchronization coverage and verify the live public filter UI.
 - [x] Verify an approved manually typed subject appears in the live Subject filter, select it, and confirm the matching resource is returned.
 - [x] Add integrated test coverage that confirms approval-derived subject options and case-insensitive subject filtering stay synchronized.
+- [x] Add secure pending-resource preview links for upload owners and authorized reviewers, including external-drive resources.
+- [x] Add a role-gated super-admin Approve action for pending resources in the dashboard.
+- [x] Refresh dashboard, catalogue search, and dynamic subject-filter data immediately after approval.
+- [x] Verify a real pending upload can be previewed, approved, and discovered publicly by text search and its typed subject filter.
+- [x] Verify the user-confirmed approved resource opens successfully through its real public file-access path after publication.

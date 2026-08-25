@@ -58,6 +58,18 @@ The public catalogue subject selector now reads dynamic approved-resource subjec
 
 The dynamic subject UI was then verified with a temporary approved manual-subject resource. `Dynamic Catalogue Subject Verification` appeared as a selectable Subject option; selecting it produced the subject query parameter and returned its single matching public resource. The temporary fixture will be removed after this verification.
 
+The authenticated super-admin dashboard now renders the pending queue with the user’s `Sensor and Transducer Complete Notes by Mainak Raj` resource, including both `Open` and `Approve` controls. This confirms the new pending-review UI is visible against a real submitted document.
+
+With user confirmation, the resource was approved through the live dashboard. The interface displayed `Resource approved and published to the public catalogue.`, and the super-admin pending queue refreshed from one item to zero.
+
+Immediately after approval, the public catalogue search returned the resource under its title and displayed `SENSOR AMD TRANSDUCER` in the dynamic Subject filter. The result card is public and labeled Notes, AEIE, 3rd Semester.
+
+Selecting `SENSOR AMD TRANSDUCER` as the sole public Subject filter retained the same single approved resource, confirming the approval-to-filter query path works independently of text search.
+
+The approved real resource detail page renders successfully and exposes its authenticated `Secure download` control alongside the published branch, subject, year, semester, and document type metadata.
+
+The real public resource’s `Secure download` action completed successfully and displayed `Secure download link created.`, confirming its signed private-file access path resolves after publication.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

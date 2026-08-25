@@ -20,5 +20,6 @@ describe("management authorization", () => {
   it("denies a student access to the approval queue", async () => {
     const caller = appRouter.createCaller(studentContext());
     await expect(caller.management.pendingResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.previewPendingResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

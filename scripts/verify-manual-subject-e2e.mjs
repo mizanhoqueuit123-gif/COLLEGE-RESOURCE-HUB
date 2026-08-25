@@ -42,6 +42,10 @@ try {
   if (!dashboard?.recentUploads?.some(resource => resource.id === resourceId)) throw new Error("Typed-subject resource is absent from the submitting student's recent upload history.");
   const pending = await request("management.pendingResources", undefined, "GET");
   if (!pending.some(resource => resource.id === resourceId && resource.subjectName === "Process Instrumentation Validation")) throw new Error("Typed-subject resource is absent from the pending review queue.");
+  const ownerPreview = await request("student.previewUpload", { resourceId });
+  if (ownerPreview?.url !== "https://drive.google.com/file/d/manual-subject-verification/view" || ownerPreview.external !== true) throw new Error("The upload owner could not preview the pending external resource.");
+  const reviewerPreview = await request("management.previewPendingResource", { resourceId });
+  if (reviewerPreview?.url !== ownerPreview.url || reviewerPreview.external !== true) throw new Error("The reviewer could not preview the pending external resource.");
 
   await request("management.reviewResource", { resourceId, status: "approved" });
   const approved = await sql`SELECT subject_name, status, visibility FROM resources WHERE id=${resourceId}`;
@@ -54,6 +58,8 @@ try {
   if (!taxonomy?.approvedSubjects?.some(subject => subject.name === "Process Instrumentation Validation")) throw new Error("The approved typed subject is absent from the dynamic catalogue subject options.");
   const subjectFilteredCatalogue = await request("public.resources", { subjectName: "process instrumentation validation", page: 1, pageSize: 12 }, "GET");
   if (!subjectFilteredCatalogue?.items?.some(resource => resource.id === resourceId)) throw new Error("The dynamic subject filter does not return the approved typed-subject resource.");
+  const pendingAfterApproval = await request("management.pendingResources", undefined, "GET");
+  if (pendingAfterApproval.some(resource => resource.id === resourceId)) throw new Error("Approved resource remained in the pending review queue.");
   console.log("Typed subject submission, review, and persistence verification passed.");
 } finally {
   if (resourceId) {

@@ -70,7 +70,14 @@ export async function getPublicResourceBySlug(slug: string) {
 
 export async function recordResourceEvent(resourceId: number, eventType: "view" | "download", userId?: number) { const sql = getSupabaseSql(); return sql.begin(async tx => { const allowed = await tx`SELECT id FROM resources WHERE id=${resourceId} AND status=${publicStatus} AND visibility=${publicVisibility} LIMIT 1`; if (!allowed[0]) return false; await tx`INSERT INTO resource_events (resource_id,user_id,event_type) VALUES (${resourceId},${userId ?? null},${eventType})`; if (eventType === "view") await tx`UPDATE resources SET view_count=view_count+1 WHERE id=${resourceId}`; else await tx`UPDATE resources SET download_count=download_count+1 WHERE id=${resourceId}`; return true; }); }
 export async function toggleBookmark(userId: number, resourceId: number) { const sql = getSupabaseSql(); const existing = await sql`SELECT id FROM bookmarks WHERE user_id=${userId} AND resource_id=${resourceId} LIMIT 1`; if (existing[0]) { await sql`DELETE FROM bookmarks WHERE id=${existing[0].id}`; return { bookmarked: false }; } await sql`INSERT INTO bookmarks (user_id,resource_id) SELECT ${userId},${resourceId} WHERE EXISTS (SELECT 1 FROM resources WHERE id=${resourceId} AND status=${publicStatus} AND visibility=${publicVisibility})`; return { bookmarked: true }; }
-export async function reviewResource(actorId: number, resourceId: number, status: "approved" | "rejected" | "archived" | "deleted", rejectionReason?: string) { await getSupabaseSql()`UPDATE resources SET status=${status},visibility=${status === "approved" ? "public" : "private"},reviewed_by=${actorId},reviewed_at=NOW(),rejection_reason=${status === "rejected" ? rejectionReason ?? null : null} WHERE id=${resourceId}`; await writeAuditLog(actorId, `resource.${status}`, "resource", String(resourceId), { rejectionReason }); }
+export async function reviewResource(actorId: number, resourceId: number, status: "approved" | "rejected" | "archived" | "deleted", rejectionReason?: string) {
+  const sql = getSupabaseSql();
+  const rows = status === "approved"
+    ? await sql`UPDATE resources SET status=${status},visibility='public',reviewed_by=${actorId},reviewed_at=NOW(),rejection_reason=NULL WHERE id=${resourceId} AND status='pending' RETURNING id`
+    : await sql`UPDATE resources SET status=${status},visibility='private',reviewed_by=${actorId},reviewed_at=NOW(),rejection_reason=${status === "rejected" ? rejectionReason ?? null : null} WHERE id=${resourceId} RETURNING id`;
+  if (!rows[0]) throw new Error(status === "approved" ? "Only pending resources can be approved." : "Resource not found.");
+  await writeAuditLog(actorId, `resource.${status}`, "resource", String(resourceId), { rejectionReason });
+}
 export async function publishAnnouncement(actorId: number, id: number, isPublished: boolean) { await getSupabaseSql()`UPDATE announcements SET is_published=${isPublished},published_at=${isPublished ? new Date() : null} WHERE id=${id}`; await writeAuditLog(actorId, isPublished ? "announcement.published" : "announcement.unpublished", "announcement", String(id)); }
 export async function updateFooterDisclaimer(actorId: number, value: string) { await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('footer_disclaimer',${value},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`; await writeAuditLog(actorId, "settings.footer_disclaimer_updated", "setting", "footer_disclaimer"); }
 export async function writeAuditLog(actorId: number | undefined, action: string, entityType: string, entityId?: string, detail?: Record<string, unknown>) { await getSupabaseSql()`INSERT INTO audit_logs (actor_id,action,entity_type,entity_id,detail) VALUES (${actorId ?? null},${action},${entityType},${entityId ?? null},${JSON.stringify(detail ?? null)}::jsonb)`; }
@@ -81,7 +88,7 @@ export async function getStudentDashboard(userId: number) {
   const uploads = await sql`SELECT COUNT(*)::int AS count FROM resources WHERE uploaded_by=${userId}`;
   const downloads = await sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE user_id=${userId} AND event_type='download'`;
   const reports = await sql`SELECT COUNT(*)::int AS count FROM reports WHERE reported_by=${userId} AND status IN ('open','reviewing')`;
-  const recentUploads = await sql`SELECT id,title,slug,status,created_at AS "createdAt" FROM resources WHERE uploaded_by=${userId} ORDER BY created_at DESC LIMIT 5`;
+  const recentUploads = await sql`SELECT id,title,slug,status,file_name AS "fileName",file_key LIKE 'external:%' AS "isExternal",created_at AS "createdAt" FROM resources WHERE uploaded_by=${userId} ORDER BY created_at DESC LIMIT 5`;
   return { bookmarks: asInt(bookmarks[0]?.count), uploads: asInt(uploads[0]?.count), downloads: asInt(downloads[0]?.count), openReports: asInt(reports[0]?.count), recentUploads };
 }
 
@@ -100,7 +107,7 @@ export async function getAdminDashboard() {
 }
 
 export async function listPendingResources() {
-  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 50`;
+  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.file_name AS "fileName",r.file_key LIKE 'external:%' AS "isExternal",r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 50`;
 }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -139,6 +146,24 @@ export async function getSignedResourceDownload(userId: number, resourceId: numb
   await recordResourceEvent(resourceId, "download", userId);
   if (rows[0].fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(rows[0].fileKey.slice("external:".length)), fileName: rows[0].fileName };
   return { url: await createPrivateDownloadUrl(rows[0].fileKey), fileName: rows[0].fileName };
+}
+
+type PreviewRow = { fileKey: string; fileName: string };
+async function createResourcePreview(row: PreviewRow) {
+  if (row.fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(row.fileKey.slice("external:".length)), fileName: row.fileName, external: true };
+  return { url: await createPrivateDownloadUrl(row.fileKey), fileName: row.fileName, external: false };
+}
+
+export async function getOwnedResourcePreview(userId: number, resourceId: number) {
+  const rows = await getSupabaseSql()<PreviewRow[]>`SELECT file_key AS "fileKey",file_name AS "fileName" FROM resources WHERE id=${resourceId} AND uploaded_by=${userId} AND status <> 'deleted' LIMIT 1`;
+  if (!rows[0]) throw new Error("This uploaded resource is not available for preview.");
+  return createResourcePreview(rows[0]);
+}
+
+export async function getPendingResourcePreview(resourceId: number) {
+  const rows = await getSupabaseSql()<PreviewRow[]>`SELECT file_key AS "fileKey",file_name AS "fileName" FROM resources WHERE id=${resourceId} AND status='pending' LIMIT 1`;
+  if (!rows[0]) throw new Error("Pending resource not found.");
+  return createResourcePreview(rows[0]);
 }
 
 export async function listPublicSitemapResources() {

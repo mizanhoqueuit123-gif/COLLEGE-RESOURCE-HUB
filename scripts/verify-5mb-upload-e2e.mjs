@@ -73,6 +73,8 @@ try {
   if (!fileKey || rows[0]?.file_size !== pdf.length || rows[0]?.status !== "pending") throw new Error("The 5 MB submission was not persisted as a pending stored resource.");
   const dashboard = await callJsonQuery("student.dashboard", undefined);
   if (!dashboard?.recentUploads?.some(resource => resource.id === resourceId)) throw new Error("The signed-upload resource was not returned in the student dashboard history.");
+  const preview = await callJsonApi("student.previewUpload", { resourceId });
+  if (!preview?.url || preview.external !== false) throw new Error("The pending direct-file upload did not return an authorized signed preview URL.");
   console.log("Five megabyte PDF transport, validation, persistence, and storage verification passed.");
 } finally {
   if (resourceId) {
