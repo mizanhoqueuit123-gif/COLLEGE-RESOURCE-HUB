@@ -44,6 +44,10 @@ The authenticated dashboard was rechecked after the storage-conservation update.
 
 After the manual-subject update, the authenticated dashboard exposed an editable `Subject` text field with the `Type the subject name` placeholder. The former subject dropdown is absent, while branch, study year, semester, and resource type remain live taxonomy selections.
 
+After the upload-feedback update, the authenticated dashboard displayed the explicit note that the subject is saved exactly as typed and needs no subject ID or dropdown selection. The submit action remains available so missing or invalid required inputs can produce a persistent in-form explanation instead of failing silently.
+
+The repaired dashboard was verified live. An incomplete submission displayed the persistent message `Enter a resource title with at least 4 characters.` A completed AEIE third-year resource with the typed subject `Control Systems` and a Google Drive link then showed the success confirmation and appeared in `Recent uploads` as `pending`.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

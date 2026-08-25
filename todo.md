@@ -63,3 +63,7 @@
 - [x] Raise the direct PDF/ZIP upload limit from 2 MB to 5 MB across client validation, backend validation, transport limits, guidance, and tests.
 - [x] Verify the server request transport capacity safely accepts the base64 representation of a 5 MB direct upload.
 - [x] Run an authenticated near-limit direct-upload verification and remove its temporary pending resource and stored object afterward.
+- [x] Diagnose the reported silent dashboard upload failure using client logs, server logs, and live Supabase schema evidence.
+- [x] Confirm and correct raw subject-name persistence for direct resource submissions without requiring a subject relation ID.
+- [x] Add persistent in-form upload success and error feedback, including actionable server validation messages.
+- [x] Verify a real dashboard submission appears in Recent uploads and failure cases show a visible error.

@@ -4,7 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
-import { Bookmark, Download, FileClock, FileText, Flag, ShieldCheck, Upload } from "lucide-react";
+import { getUploadFormValidationError } from "@/lib/uploadFormValidation";
+import { AlertCircle, Bookmark, CheckCircle2, Download, FileClock, FileText, Flag, ShieldCheck, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
@@ -26,13 +27,19 @@ export default function Dashboard() {
   const [academicYear, setAcademicYear] = useState("2025-26");
   const [file, setFile] = useState<File | null>(null);
   const [externalLink, setExternalLink] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const submitResource = trpc.student.submitResource.useMutation({
-    onSuccess: async () => {
-      await student.refetch();
+    onSuccess: () => {
+      void student.refetch();
       setTitle(""); setDescription(""); setSubjectName(""); setFile(null); setExternalLink("");
+      setFormError(null); setFormSuccess("Resource submitted successfully and is now awaiting moderator approval.");
       toast.success("Resource submitted for moderator approval.");
     },
-    onError: error => toast.error(error.message),
+    onError: error => {
+      const message = error.message || "The resource could not be submitted. Please review the fields and try again.";
+      setFormSuccess(null); setFormError(message); toast.error(message);
+    },
   });
 
   useEffect(() => {
@@ -41,38 +48,50 @@ export default function Dashboard() {
   }, [user]);
 
   const handleFileChange = (selectedFile: File | null) => {
+    setFormError(null); setFormSuccess(null);
     if (!selectedFile) return setFile(null);
     if (selectedFile.size > 5 * 1024 * 1024) {
-      setFile(null); toast.error("File too large! Max allowed size is 5 MB."); return;
+      const message = "File too large! Max allowed size is 5 MB.";
+      setFile(null); setFormError(message); toast.error(message); return;
     }
     if (!/\.(pdf|zip)$/i.test(selectedFile.name)) {
-      setFile(null); toast.error("Direct uploads must be PDF or ZIP files."); return;
+      const message = "Direct uploads must be PDF or ZIP files.";
+      setFile(null); setFormError(message); toast.error(message); return;
     }
     setExternalLink(""); setFile(selectedFile);
   };
 
   const upload = async () => {
-    if (!file && !externalLink.trim()) return toast.error("Upload a PDF/ZIP file or provide an external resource link.");
-    const base64 = file ? await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("Unable to read this file."));
-      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-      reader.readAsDataURL(file);
-    }) : undefined;
-    submitResource.mutate({
-      title: title.trim(), description: description.trim() || undefined,
-      branchId: Number(branchId), studyYearId: Number(yearId), semesterId: Number(semesterId),
-      subjectName: subjectName.trim(), resourceTypeId: Number(typeId), academicYear,
-      file: file && base64 ? { fileName: file.name, mimeType: file.type || "application/octet-stream", size: file.size, base64 } : undefined,
-      externalLink: externalLink.trim() || undefined,
-    });
+    setFormError(null); setFormSuccess(null);
+    const validationError = getUploadFormValidationError({ title, academicYear, branchId, yearId, semesterId, subjectName, typeId, hasFile: Boolean(file), hasExternalLink: Boolean(externalLink.trim()) });
+    if (validationError) { setFormError(validationError); toast.error(validationError); return; }
+    try {
+      const base64 = file ? await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Unable to read this file. Please choose it again."));
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.readAsDataURL(file);
+      }) : undefined;
+      if (file && !base64) throw new Error("Unable to read this file. Please choose it again.");
+      submitResource.mutate({
+        title: title.trim(), description: description.trim() || undefined,
+        branchId: Number(branchId), studyYearId: Number(yearId), semesterId: Number(semesterId),
+        subjectName: subjectName.trim(), resourceTypeId: Number(typeId), academicYear,
+        file: file && base64 ? { fileName: file.name, mimeType: file.type || "application/octet-stream", size: file.size, base64 } : undefined,
+        externalLink: externalLink.trim() || undefined,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to prepare this resource for upload.";
+      setFormError(message); toast.error(message);
+    }
   };
 
-  const ready = title.trim().length >= 4 && subjectName.trim().length >= 2 && (!!file || !!externalLink.trim()) && !!branchId && !!yearId && !!semesterId && !!typeId && /^\d{4}(?:-\d{2,4})?$/.test(academicYear);
   return <DashboardLayout><div className="mx-auto max-w-6xl pb-10">
     <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-7 sm:flex-row sm:items-end"><div><p className="blueprint-kicker">Student workspace</p><h1 className="mt-2 font-display text-3xl font-semibold text-[#062b6f]">Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-sm text-slate-500">Upload course material for review, then follow its approval status here.</p></div><Link href="/resources"><Button className="bg-[#0b4eb3] hover:bg-[#062b6f]">Explore resources</Button></Link></div>
     <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat icon={Bookmark} value={student.data?.bookmarks ?? "—"} label="Bookmarks" /><Stat icon={Upload} value={student.data?.uploads ?? "—"} label="My uploads" /><Stat icon={Download} value={student.data?.downloads ?? "—"} label="Downloads" /><Stat icon={Flag} value={student.data?.openReports ?? "—"} label="Open reports" /></section>
     <section className="mt-8 rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_18px_45px_-35px_rgba(15,55,130,.35)]"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="blueprint-kicker">Secure submission</p><h2 className="mt-2 font-display text-2xl font-semibold text-[#062b6f]">Upload a resource</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Files are validated, stored securely, and remain private until a moderator approves them.</p></div><span className="inline-flex w-fit items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700"><FileClock size={14} /> Pending approval</span></div>
+      {formError ? <div role="alert" aria-live="assertive" className="mt-5 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><AlertCircle className="mt-0.5 shrink-0" size={18} /><div><p className="font-semibold">Upload could not be submitted</p><p className="mt-1 leading-5">{formError}</p></div></div> : null}
+      {formSuccess ? <div role="status" aria-live="polite" className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 className="mt-0.5 shrink-0" size={18} /><div><p className="font-semibold">Submission received</p><p className="mt-1 leading-5">{formSuccess}</p></div></div> : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <label className="text-sm font-medium text-slate-700">Title<input value={title} onChange={event => setTitle(event.target.value)} placeholder="Data Structures unit notes" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" /></label>
         <label className="text-sm font-medium text-slate-700">Academic year<input value={academicYear} onChange={event => setAcademicYear(event.target.value)} placeholder="2025-26" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" /></label>
@@ -81,11 +100,11 @@ export default function Dashboard() {
         <label className="text-sm font-medium text-slate-700">Branch<select value={branchId} onChange={event => setBranchId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select branch</option>{(taxonomy.data?.branches as any[] | undefined)?.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-slate-700">Study year<select value={yearId} onChange={event => setYearId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select study year</option>{(taxonomy.data?.studyYears as any[] | undefined)?.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         <label className="text-sm font-medium text-slate-700">Semester<select value={semesterId} onChange={event => setSemesterId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select semester</option>{(taxonomy.data?.semesters as any[] | undefined)?.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-        <label className="text-sm font-medium text-slate-700">Subject<input value={subjectName} onChange={event => setSubjectName(event.target.value)} minLength={2} maxLength={200} placeholder="Type the subject name" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Subject<input value={subjectName} onChange={event => { setSubjectName(event.target.value); setFormError(null); }} minLength={2} maxLength={200} placeholder="Type the subject name" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" /><span className="mt-1 block text-xs font-normal text-slate-500">Saved exactly as typed; no subject ID or dropdown selection is required.</span></label>
         <label className="text-sm font-medium text-slate-700">Resource type<select value={typeId} onChange={event => setTypeId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select type</option>{(taxonomy.data?.resourceTypes as any[] | undefined)?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-slate-700 md:col-span-2 xl:col-span-2">Description <span className="font-normal text-slate-400">optional</span><Textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the resource for students and reviewers." className="mt-2 min-h-24" /></label>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="max-w-2xl text-xs leading-5 text-slate-500">Type the subject name directly. Direct uploads are limited to PDF or ZIP files up to 5 MB; use a Google Drive / OneDrive link for larger resources.</p><Button disabled={!ready || submitResource.isPending} onClick={upload} className="bg-[#0b4eb3] hover:bg-[#062b6f]"><Upload className="mr-2" size={16} />{submitResource.isPending ? "Submitting…" : "Submit resource"}</Button></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="max-w-2xl text-xs leading-5 text-slate-500">Type the subject name directly. Direct uploads are limited to PDF or ZIP files up to 5 MB; use a Google Drive / OneDrive link for larger resources.</p><Button disabled={submitResource.isPending} onClick={upload} className="bg-[#0b4eb3] hover:bg-[#062b6f]"><Upload className="mr-2" size={16} />{submitResource.isPending ? "Submitting…" : "Submit resource"}</Button></div>
     </section>
     <section className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_.85fr]"><div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-display text-xl font-semibold text-[#062b6f]">Recent uploads</h2><div className="mt-5 space-y-3">{student.data?.recentUploads.length ? student.data.recentUploads.map(item => <div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3"><div><p className="text-sm font-semibold text-slate-800">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.status} · {new Date(item.createdAt).toLocaleDateString()}</p></div><FileText className="text-blue-500" size={18} /></div>) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Your submitted resources will appear here after upload.</p>}</div></div><div className="rounded-2xl bg-[#062b6f] p-6 text-white"><ShieldCheck className="text-cyan-200" size={24} /><p className="mt-5 text-xs font-bold uppercase tracking-[.14em] text-cyan-200">Account access</p><h2 className="mt-2 font-display text-xl font-semibold">{user?.institutionRole?.replace("_", " ") || "student"}</h2><p className="mt-3 text-sm leading-6 text-blue-100">Only approved documents become visible in the public resource catalogue.</p></div></section>
   </div></DashboardLayout>;
