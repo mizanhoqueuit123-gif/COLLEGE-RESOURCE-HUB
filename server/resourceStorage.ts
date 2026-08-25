@@ -7,6 +7,8 @@ const ZIP_MIME_TYPES = new Set(["application/zip", "application/x-zip-compressed
 const EXTERNAL_RESOURCE_HOSTS = new Set(["drive.google.com", "docs.google.com", "onedrive.live.com", "1drv.ms"]);
 
 export type ResourceFileInput = { fileName: string; mimeType: string; size: number; base64: string };
+export type ResourceFileMetadata = Omit<ResourceFileInput, "base64">;
+export type UploadedResourceFile = ResourceFileMetadata & { storageKey: string };
 
 export function validateResourceFile(file: ResourceFileInput) {
   const fileName = file.fileName.trim();
@@ -56,6 +58,45 @@ async function ensurePrivateResourceBucket() {
   }
   const { error: updateError } = await storage.updateBucket(bucketName(), { public: false, fileSizeLimit: String(MAX_DIRECT_UPLOAD_BYTES) });
   if (updateError) throw new Error("Unable to apply the private document storage limit.");
+}
+
+function validateResourceFileMetadata(file: ResourceFileMetadata) {
+  const fileName = file.fileName.trim();
+  if (!/^[\w.() -]{1,255}$/.test(fileName)) throw new Error("The file name contains unsupported characters.");
+  const extension = fileName.toLowerCase().match(/\.(pdf|zip)$/)?.[1];
+  if (!extension) throw new Error("Direct uploads must be PDF or ZIP files.");
+  if (!Number.isInteger(file.size) || file.size <= 0) throw new Error("The file size must be greater than zero.");
+  if (file.size > MAX_DIRECT_UPLOAD_BYTES) throw new Error(FILE_TOO_LARGE_MESSAGE);
+  const normalizedMimeType = file.mimeType.toLowerCase().trim();
+  if (extension === "pdf" && normalizedMimeType !== "application/pdf") throw new Error("Direct uploads must be PDF or ZIP files.");
+  if (extension === "zip" && !ZIP_MIME_TYPES.has(normalizedMimeType)) throw new Error("Direct uploads must be PDF or ZIP files.");
+  return { fileName, mimeType: normalizedMimeType, size: file.size };
+}
+
+export async function createPendingResourceUploadSlot(userId: number, file: ResourceFileMetadata) {
+  const metadata = validateResourceFileMetadata(file);
+  await ensurePrivateResourceBucket();
+  const safeName = metadata.fileName.toLowerCase().replace(/[^a-z0-9.()-]+/g, "-");
+  const storageKey = `pending/${userId}/${nanoid(18)}-${safeName}`;
+  const { data, error } = await getSupabaseAdmin().storage.from(bucketName()).createSignedUploadUrl(storageKey);
+  if (error || !data?.signedUrl) throw new Error("Unable to prepare secure document storage.");
+  return { storageKey, signedUrl: data.signedUrl };
+}
+
+export async function verifyPendingResourceUpload(userId: number, file: UploadedResourceFile) {
+  const metadata = validateResourceFileMetadata(file);
+  const expectedPrefix = `pending/${userId}/`;
+  if (!file.storageKey.startsWith(expectedPrefix) || file.storageKey.length > 500) throw new Error("The uploaded document does not belong to your secure upload session.");
+  const { data, error } = await getSupabaseAdmin().storage.from(bucketName()).download(file.storageKey);
+  if (error || !data) throw new Error("The document upload could not be verified. Please upload it again.");
+  const buffer = Buffer.from(await data.arrayBuffer());
+  try {
+    validateResourceFile({ ...metadata, base64: buffer.toString("base64") });
+  } catch (validationError) {
+    await getSupabaseAdmin().storage.from(bucketName()).remove([file.storageKey]);
+    throw validationError;
+  }
+  return { ...metadata, storageKey: file.storageKey };
 }
 
 export async function uploadPendingResourceFile(userId: number, file: ResourceFileInput) {

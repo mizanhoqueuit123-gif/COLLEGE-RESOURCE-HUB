@@ -47,9 +47,9 @@ async function startServer() {
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
     next();
   });
-  // Direct resource uploads are capped at 5 MB; 8 MB permits their base64 transport overhead.
-  app.use(express.json({ limit: "8mb" }));
-  app.use(express.urlencoded({ limit: "8mb", extended: true }));
+  // Document bytes go directly to short-lived signed storage URLs; API requests carry metadata only.
+  app.use(express.json({ limit: "1mb" }));
+  app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   app.use("/api/local-auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait and try again." } }));

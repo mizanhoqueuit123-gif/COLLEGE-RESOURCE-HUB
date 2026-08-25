@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
-import { getUploadFormValidationError } from "@/lib/uploadFormValidation";
+import { getUploadFormValidationError, getUploadTransportErrorMessage } from "@/lib/uploadFormValidation";
 import { AlertCircle, Bookmark, CheckCircle2, Download, FileClock, FileText, Flag, ShieldCheck, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ export default function Dashboard() {
   const [externalLink, setExternalLink] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const createUploadSlot = trpc.student.createUploadSlot.useMutation();
   const submitResource = trpc.student.submitResource.useMutation({
     onSuccess: () => {
       void student.refetch();
@@ -37,7 +38,7 @@ export default function Dashboard() {
       toast.success("Resource submitted for moderator approval.");
     },
     onError: error => {
-      const message = error.message || "The resource could not be submitted. Please review the fields and try again.";
+      const message = getUploadTransportErrorMessage(error);
       setFormSuccess(null); setFormError(message); toast.error(message);
     },
   });
@@ -66,22 +67,23 @@ export default function Dashboard() {
     const validationError = getUploadFormValidationError({ title, academicYear, branchId, yearId, semesterId, subjectName, typeId, hasFile: Boolean(file), hasExternalLink: Boolean(externalLink.trim()) });
     if (validationError) { setFormError(validationError); toast.error(validationError); return; }
     try {
-      const base64 = file ? await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Unable to read this file. Please choose it again."));
-        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-        reader.readAsDataURL(file);
-      }) : undefined;
-      if (file && !base64) throw new Error("Unable to read this file. Please choose it again.");
+      let uploadedFile: { fileName: string; mimeType: string; size: number; storageKey: string } | undefined;
+      if (file) {
+        const metadata = { fileName: file.name, mimeType: file.type || "application/octet-stream", size: file.size };
+        const slot = await createUploadSlot.mutateAsync(metadata);
+        const transfer = await fetch(slot.signedUrl, { method: "PUT", headers: { "Content-Type": metadata.mimeType, "x-upsert": "false" }, body: file });
+        if (!transfer.ok) throw new Error("The document could not be transferred to secure storage. Please try again.");
+        uploadedFile = { ...metadata, storageKey: slot.storageKey };
+      }
       submitResource.mutate({
         title: title.trim(), description: description.trim() || undefined,
         branchId: Number(branchId), studyYearId: Number(yearId), semesterId: Number(semesterId),
         subjectName: subjectName.trim(), resourceTypeId: Number(typeId), academicYear,
-        file: file && base64 ? { fileName: file.name, mimeType: file.type || "application/octet-stream", size: file.size, base64 } : undefined,
+        file: uploadedFile,
         externalLink: externalLink.trim() || undefined,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to prepare this resource for upload.";
+      const message = getUploadTransportErrorMessage(error, "Unable to prepare this resource for upload.");
       setFormError(message); toast.error(message);
     }
   };
@@ -104,7 +106,7 @@ export default function Dashboard() {
         <label className="text-sm font-medium text-slate-700">Resource type<select value={typeId} onChange={event => setTypeId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select type</option>{(taxonomy.data?.resourceTypes as any[] | undefined)?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="text-sm font-medium text-slate-700 md:col-span-2 xl:col-span-2">Description <span className="font-normal text-slate-400">optional</span><Textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the resource for students and reviewers." className="mt-2 min-h-24" /></label>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="max-w-2xl text-xs leading-5 text-slate-500">Type the subject name directly. Direct uploads are limited to PDF or ZIP files up to 5 MB; use a Google Drive / OneDrive link for larger resources.</p><Button disabled={submitResource.isPending} onClick={upload} className="bg-[#0b4eb3] hover:bg-[#062b6f]"><Upload className="mr-2" size={16} />{submitResource.isPending ? "Submitting…" : "Submit resource"}</Button></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="max-w-2xl text-xs leading-5 text-slate-500">Type the subject name directly. Direct uploads are limited to PDF or ZIP files up to 5 MB; use a Google Drive / OneDrive link for larger resources.</p><Button disabled={submitResource.isPending || createUploadSlot.isPending} onClick={upload} className="bg-[#0b4eb3] hover:bg-[#062b6f]"><Upload className="mr-2" size={16} />{createUploadSlot.isPending ? "Preparing upload…" : submitResource.isPending ? "Submitting…" : "Submit resource"}</Button></div>
     </section>
     <section className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_.85fr]"><div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-display text-xl font-semibold text-[#062b6f]">Recent uploads</h2><div className="mt-5 space-y-3">{student.data?.recentUploads.length ? student.data.recentUploads.map(item => <div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3"><div><p className="text-sm font-semibold text-slate-800">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.status} · {new Date(item.createdAt).toLocaleDateString()}</p></div><FileText className="text-blue-500" size={18} /></div>) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Your submitted resources will appear here after upload.</p>}</div></div><div className="rounded-2xl bg-[#062b6f] p-6 text-white"><ShieldCheck className="text-cyan-200" size={24} /><p className="mt-5 text-xs font-bold uppercase tracking-[.14em] text-cyan-200">Account access</p><h2 className="mt-2 font-display text-xl font-semibold">{user?.institutionRole?.replace("_", " ") || "student"}</h2><p className="mt-3 text-sm leading-6 text-blue-100">Only approved documents become visible in the public resource catalogue.</p></div></section>
   </div></DashboardLayout>;

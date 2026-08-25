@@ -67,3 +67,14 @@
 - [x] Confirm and correct raw subject-name persistence for direct resource submissions without requiring a subject relation ID.
 - [x] Add persistent in-form upload success and error feedback, including actionable server validation messages.
 - [x] Verify a real dashboard submission appears in Recent uploads and failure cases show a visible error.
+- [x] Diagnose the upload endpoint’s malformed HTML response and identify the underlying typed-subject server failure.
+- [x] Ensure resource submission accepts raw subject text and returns structured JSON for all API success and error paths.
+- [x] Harden dashboard upload feedback when a server or proxy returns non-JSON content.
+- [x] Verify a real typed-subject submission receives JSON, creates a pending resource, and appears in Recent uploads.
+- [x] Move direct PDF/ZIP bytes out of the tRPC request into a short-lived signed private-storage upload flow to avoid gateway payload rejection.
+- [x] Verify a near-limit 5 MB typed-subject upload completes through the signed flow and yields only structured JSON application responses.
+- [x] Verify failed signed-upload API paths return structured tRPC JSON when handled by the application server.
+- [x] Normalize malformed-response errors from both upload-slot creation and final resource submission into the same persistent dashboard message.
+- [x] Exercise a failing signed-upload path and confirm the dashboard presents the friendly in-form error without a raw JSON parse message.
+- [x] Verify the final signed-file `student.submitResource` failure path returns structured tRPC JSON when the server rejects an invalid or missing storage object.
+- [x] Trigger a signed-upload failure from the dashboard and confirm its persistent in-form message is friendly and contains no raw JSON parse error.

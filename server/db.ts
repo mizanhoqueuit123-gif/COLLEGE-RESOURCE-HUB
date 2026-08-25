@@ -1,7 +1,7 @@
 import type { InsertUser, InstitutionRole, User } from "../drizzle/schema";
 import { nanoid } from "nanoid";
 import { getSupabaseSql } from "./supabase";
-import { createPrivateDownloadUrl, uploadPendingResourceFile, validateExternalResourceUrl, type ResourceFileInput } from "./resourceStorage";
+import { createPrivateDownloadUrl, validateExternalResourceUrl, verifyPendingResourceUpload, type UploadedResourceFile } from "./resourceStorage";
 
 const publicStatus = "approved";
 const publicVisibility = "public";
@@ -104,17 +104,17 @@ export async function listPendingResources() {
 }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectName: string; resourceTypeId: number; academicYear: string; file?: ResourceFileInput; externalLink?: string }) {
+export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectName: string; resourceTypeId: number; academicYear: string; file?: UploadedResourceFile; externalLink?: string }) {
   const sql = getSupabaseSql();
   const taxonomy = await sql`SELECT b.id FROM branches b WHERE b.id=${input.branchId} AND b.is_active=true AND EXISTS (SELECT 1 FROM study_years y WHERE y.id=${input.studyYearId} AND y.is_active=true) AND EXISTS (SELECT 1 FROM semesters sem WHERE sem.id=${input.semesterId} AND sem.is_active=true) AND EXISTS (SELECT 1 FROM resource_types rt WHERE rt.id=${input.resourceTypeId} AND rt.is_active=true)`;
   if (!taxonomy[0]) throw new Error("The selected branch, study year, semester, or resource type is not active.");
   if (Boolean(input.file) === Boolean(input.externalLink)) throw new Error("Provide either a direct PDF/ZIP upload or an external resource link.");
   const externalLink = input.externalLink ? validateExternalResourceUrl(input.externalLink) : null;
-  const uploadedFile = input.file ? await uploadPendingResourceFile(userId, input.file) : null;
-  const fileKey = externalLink ? `external:${externalLink}` : uploadedFile!.key;
-  const fileName = externalLink ? "External Google Drive / OneDrive resource" : input.file!.fileName;
-  const fileSize = externalLink ? 0 : input.file!.size;
-  const mimeType = externalLink ? "text/uri-list" : input.file!.mimeType;
+  const uploadedFile = input.file ? await verifyPendingResourceUpload(userId, input.file) : null;
+  const fileKey = externalLink ? `external:${externalLink}` : uploadedFile!.storageKey;
+  const fileName = externalLink ? "External Google Drive / OneDrive resource" : uploadedFile!.fileName;
+  const fileSize = externalLink ? 0 : uploadedFile!.size;
+  const mimeType = externalLink ? "text/uri-list" : uploadedFile!.mimeType;
   const slug = `${slugify(input.title)}-${nanoid(8).toLowerCase()}`;
   const subjectName = input.subjectName.trim().replace(/\s+/g, " ");
   const rows = await sql`INSERT INTO resources (title,slug,description,subject_id,subject_name,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by) VALUES (${input.title},${slug},${input.description ?? null},${null},${subjectName},${input.branchId},${input.studyYearId},${input.semesterId},${input.resourceTypeId},${input.academicYear},${fileKey},${fileName},${fileSize},${mimeType},'pending','private',${userId}) RETURNING id,slug`;

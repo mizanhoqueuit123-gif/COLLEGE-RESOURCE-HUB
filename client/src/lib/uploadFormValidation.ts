@@ -21,3 +21,9 @@ export function getUploadFormValidationError(input: UploadFormReadiness) {
   if (!input.hasFile && !input.hasExternalLink) return "Attach a PDF/ZIP file or provide a Google Drive / OneDrive link.";
   return null;
 }
+
+export function getUploadTransportErrorMessage(error: unknown, fallback = "The resource could not be submitted. Please review the fields and try again.") {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (/Unexpected token ['"]?<?|not valid JSON|<html/i.test(message)) return "The upload service returned an invalid response. Your document was not submitted; please try again in a moment.";
+  return message || fallback;
+}

@@ -48,6 +48,12 @@ After the upload-feedback update, the authenticated dashboard displayed the expl
 
 The repaired dashboard was verified live. An incomplete submission displayed the persistent message `Enter a resource title with at least 4 characters.` A completed AEIE third-year resource with the typed subject `Control Systems` and a Google Drive link then showed the success confirmation and appeared in `Recent uploads` as `pending`.
 
+The reported `Unexpected token '<'` response was traced to a Microsoft Azure Application Gateway `403` HTML page. The submitted 4.82 MB PDF had expanded to an oversized base64 tRPC JSON request before reaching the application; it was not a Supabase `subject_id` or raw-subject persistence failure. Direct document bytes now use a short-lived private Supabase signed upload URL, while tRPC receives only metadata and the storage key. An exact 5 MB typed-subject signed upload was verified end-to-end and cleaned up afterward.
+
+For final feedback coverage, the authenticated dashboard was prepared with required AEIE third-year metadata and an intentionally invalid PDF-signature fixture. This exercises server-side signed-object verification rather than the old gateway-blocked base64 route.
+
+The live signed-upload failure verification completed with the persistent in-form message `The PDF file content could not be verified.` The dashboard did not expose a raw JSON parse error, and no pending resource was created for the invalid fixture.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.
