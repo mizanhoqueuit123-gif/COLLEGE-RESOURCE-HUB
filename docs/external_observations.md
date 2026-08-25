@@ -70,6 +70,12 @@ The approved real resource detail page renders successfully and exposes its auth
 
 The real public resource’s `Secure download` action completed successfully and displayed `Secure download link created.`, confirming its signed private-file access path resolves after publication.
 
+The branch-first route `/resources?branch=aeie` loaded an isolated AEIE catalogue view and returned only the approved AEIE resource, validating the homepage branch-card destination pattern.
+
+The redesigned homepage was inspected in-browser at desktop size after live data settled. It contains six branch-first navigation cards, no popular or important resource-card sections, and a single `Recently approved` section containing the one current approved resource (capped by the four-item data contract).
+
+On 2026-08-25, the same settled browser page was inspected under a true 375 × 812 mobile device emulation. It reported a 375-pixel viewport below the `sm` breakpoint, six live branch-card links targeting their isolated `/resources?branch=<slug>` catalogue routes, and a single-column `343px` branch grid. The only individual-resource section was `Recently approved`: its live row used `display: flex` with horizontal `overflow-x: auto`; it contained the single real approved resource (therefore within the four-resource maximum). The runtime DOM also confirmed that `Popular resources` and `Important questions` were absent. The rendered-component integration test separately fed six recent items and verified that only four resource cards are emitted.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

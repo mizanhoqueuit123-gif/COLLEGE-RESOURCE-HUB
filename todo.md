@@ -88,3 +88,11 @@
 - [x] Refresh dashboard, catalogue search, and dynamic subject-filter data immediately after approval.
 - [x] Verify a real pending upload can be previewed, approved, and discovered publicly by text search and its typed subject filter.
 - [x] Verify the user-confirmed approved resource opens successfully through its real public file-access path after publication.
+- [x] Replace homepage broad resource-card sections with scalable branch-first category cards sourced from live branch data.
+- [x] Route each branch category card to an isolated branch-filtered catalogue view.
+- [x] Limit homepage recent resources to four approved items in one horizontal row and remove unbounded individual-resource listings.
+- [x] Verify branch-first navigation and the four-item recent row in live desktop and mobile layouts.
+- [x] Inspect the redesigned homepage in the browser at desktop and mobile sizes and confirm it contains branch-first navigation with only the capped recent-resource row.
+- [x] Add focused coverage that the homepage contract omits former popular/important resource lists and caps recent resources at four.
+- [x] Verify the mobile homepage’s branch-first and capped-recent layout using responsive UI contract coverage alongside the captured mobile runtime view.
+- [x] Obtain inspectable mobile-browser runtime evidence for the branch-first cards and the capped recently approved section.

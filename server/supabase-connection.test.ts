@@ -35,6 +35,7 @@ describe("Supabase server credentials", () => {
     const home = await getPublicHomeData();
     expect(home.stats).toMatchObject({ branches: 6, semesters: 8 });
     expect(home.stats.resources).toBeGreaterThanOrEqual(0);
+    expect(home.recent.length).toBeLessThanOrEqual(4);
     expect(home.stats.subjects).toBeGreaterThanOrEqual(252);
     const aeieSemesterFive = await getSupabaseSql()<Array<{ name: string }>>`
       SELECT s.name
