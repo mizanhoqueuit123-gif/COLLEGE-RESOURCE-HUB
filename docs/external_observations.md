@@ -40,7 +40,7 @@ After reseeding the academic taxonomy, the authenticated upload form's AEIE subj
 
 With AEIE, 3rd Year, and 5th Semester selected, the upload form correctly narrowed the subject list to Control Systems, Microprocessors and Microcontrollers, Industrial Instrumentation, Process Control, and Digital Signal Processing.
 
-The authenticated dashboard was rechecked after the storage-conservation update. The form shows a `Document — PDF or ZIP, max 2 MB` control, the optional `External Resource Link (Google Drive / OneDrive)` field, and the guidance to compress PDFs or use an external link for larger resources.
+The authenticated dashboard was rechecked after the storage-conservation update. The form shows a `Document — PDF or ZIP, max 5 MB` control, the optional `External Resource Link (Google Drive / OneDrive)` field, and the guidance to use an external link for larger resources.
 
 After the manual-subject update, the authenticated dashboard exposed an editable `Subject` text field with the `Type the subject name` placeholder. The former subject dropdown is absent, while branch, study year, semester, and resource type remain live taxonomy selections.
 

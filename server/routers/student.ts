@@ -2,8 +2,9 @@ import { createResourceReport, getAcademicTaxonomy, getSignedResourceDownload, g
 import { protectedProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 
-const maxDirectUploadBytes = 2 * 1024 * 1024;
-const fileInput = z.object({ fileName: z.string().trim().min(1).max(255), mimeType: z.string().trim().max(100), size: z.number().int().positive().max(maxDirectUploadBytes), base64: z.string().min(4).max(3_000_000) });
+const maxDirectUploadBytes = 5 * 1024 * 1024;
+const maxDirectUploadBase64Length = 7_000_000;
+const fileInput = z.object({ fileName: z.string().trim().min(1).max(255), mimeType: z.string().trim().max(100), size: z.number().int().positive().max(maxDirectUploadBytes), base64: z.string().min(4).max(maxDirectUploadBase64Length) });
 const resourceSubmissionInput = z.object({ title: z.string().trim().min(4).max(240), description: z.string().trim().max(5000).optional(), branchId: z.number().int().positive(), studyYearId: z.number().int().positive(), semesterId: z.number().int().positive(), subjectName: z.string().trim().min(2).max(200), resourceTypeId: z.number().int().positive(), academicYear: z.string().trim().regex(/^\d{4}(?:-\d{2,4})?$/), file: fileInput.optional(), externalLink: z.string().trim().url().max(450).optional() }).superRefine((input, context) => {
   if (Boolean(input.file) === Boolean(input.externalLink)) context.addIssue({ code: "custom", message: "Provide either a direct PDF/ZIP upload or an external resource link." });
 });

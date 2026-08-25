@@ -60,3 +60,6 @@
 - [x] Inspect the typed-subject resource after approval-state handling to verify manual subject labels remain compatible with catalogue and detail rendering.
 - [x] Verify a typed-subject pending resource appears in the submitting student’s dashboard recent-upload history.
 - [x] Verify an approved typed-subject resource renders its manual subject label in both public catalogue and detail responses.
+- [x] Raise the direct PDF/ZIP upload limit from 2 MB to 5 MB across client validation, backend validation, transport limits, guidance, and tests.
+- [x] Verify the server request transport capacity safely accepts the base64 representation of a 5 MB direct upload.
+- [x] Run an authenticated near-limit direct-upload verification and remove its temporary pending resource and stored object afterward.

@@ -1,8 +1,8 @@
 import { nanoid } from "nanoid";
 import { getSupabaseAdmin } from "./supabase";
 
-export const MAX_DIRECT_UPLOAD_BYTES = 2 * 1024 * 1024;
-export const FILE_TOO_LARGE_MESSAGE = "File too large! Max allowed size is 2 MB.";
+export const MAX_DIRECT_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const FILE_TOO_LARGE_MESSAGE = "File too large! Max allowed size is 5 MB.";
 const ZIP_MIME_TYPES = new Set(["application/zip", "application/x-zip-compressed", "application/x-zip"]);
 const EXTERNAL_RESOURCE_HOSTS = new Set(["drive.google.com", "docs.google.com", "onedrive.live.com", "1drv.ms"]);
 
