@@ -47,9 +47,9 @@ async function startServer() {
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
     next();
   });
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // Direct resource uploads are capped at 2 MB; 4 MB permits base64 transport overhead.
+  app.use(express.json({ limit: "4mb" }));
+  app.use(express.urlencoded({ limit: "4mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   app.use("/api/local-auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait and try again." } }));

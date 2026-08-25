@@ -50,3 +50,6 @@
 - [x] Replace the dashboard upload placeholder with a secure resource-upload form that stores validated files, taxonomy selections, and pending resource metadata in the live database.
 - [x] Seed a structured baseline of standard B.Tech subjects across UIT branches and semesters without overwriting existing subjects.
 - [x] Add AEIE third-year core subjects, including Control Systems, Microprocessors, and Industrial Instrumentation, and verify they appear in the dashboard upload form.
+- [x] Enforce an exact 2 MB maximum for direct resource uploads and restrict stored upload files to PDF and ZIP formats.
+- [x] Support a validated optional Google Drive or OneDrive external resource link when no direct file is uploaded.
+- [x] Update upload-form guidance and tests for compressed-PDF/external-link storage conservation rules.

@@ -1,7 +1,7 @@
 import type { InsertUser, InstitutionRole, User } from "../drizzle/schema";
 import { nanoid } from "nanoid";
 import { getSupabaseSql } from "./supabase";
-import { createPrivateDownloadUrl, uploadPendingResourceFile, type ResourceFileInput } from "./resourceStorage";
+import { createPrivateDownloadUrl, uploadPendingResourceFile, validateExternalResourceUrl, type ResourceFileInput } from "./resourceStorage";
 
 const publicStatus = "approved";
 const publicVisibility = "public";
@@ -104,14 +104,20 @@ export async function listPendingResources() {
 }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectId: number; resourceTypeId: number; academicYear: string; file: ResourceFileInput }) {
+export async function submitResource(userId: number, input: { title: string; description?: string; branchId: number; studyYearId: number; semesterId: number; subjectId: number; resourceTypeId: number; academicYear: string; file?: ResourceFileInput; externalLink?: string }) {
   const sql = getSupabaseSql();
   const taxonomy = await sql`SELECT s.id FROM subjects s WHERE s.id=${input.subjectId} AND s.branch_id=${input.branchId} AND s.study_year_id=${input.studyYearId} AND s.semester_id=${input.semesterId} AND EXISTS (SELECT 1 FROM resource_types rt WHERE rt.id=${input.resourceTypeId} AND rt.is_active=true)`;
   if (!taxonomy[0]) throw new Error("The selected subject does not match the chosen academic taxonomy.");
-  const { key } = await uploadPendingResourceFile(userId, input.file);
+  if (Boolean(input.file) === Boolean(input.externalLink)) throw new Error("Provide either a direct PDF/ZIP upload or an external resource link.");
+  const externalLink = input.externalLink ? validateExternalResourceUrl(input.externalLink) : null;
+  const uploadedFile = input.file ? await uploadPendingResourceFile(userId, input.file) : null;
+  const fileKey = externalLink ? `external:${externalLink}` : uploadedFile!.key;
+  const fileName = externalLink ? "External Google Drive / OneDrive resource" : input.file!.fileName;
+  const fileSize = externalLink ? 0 : input.file!.size;
+  const mimeType = externalLink ? "text/uri-list" : input.file!.mimeType;
   const slug = `${slugify(input.title)}-${nanoid(8).toLowerCase()}`;
-  const rows = await sql`INSERT INTO resources (title,slug,description,subject_id,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by) VALUES (${input.title},${slug},${input.description ?? null},${input.subjectId},${input.branchId},${input.studyYearId},${input.semesterId},${input.resourceTypeId},${input.academicYear},${key},${input.file.fileName},${input.file.size},${input.file.mimeType},'pending','private',${userId}) RETURNING id,slug`;
-  await writeAuditLog(userId, "resource.submitted", "resource", String(rows[0].id), { fileName: input.file.fileName, mimeType: input.file.mimeType, size: input.file.size });
+  const rows = await sql`INSERT INTO resources (title,slug,description,subject_id,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by) VALUES (${input.title},${slug},${input.description ?? null},${input.subjectId},${input.branchId},${input.studyYearId},${input.semesterId},${input.resourceTypeId},${input.academicYear},${fileKey},${fileName},${fileSize},${mimeType},'pending','private',${userId}) RETURNING id,slug`;
+  await writeAuditLog(userId, "resource.submitted", "resource", String(rows[0].id), externalLink ? { externalLink, storageUsed: false } : { fileName, mimeType, size: fileSize, storageUsed: true });
   return rows[0];
 }
 
@@ -130,6 +136,7 @@ export async function getSignedResourceDownload(userId: number, resourceId: numb
   const rows = await getSupabaseSql()`SELECT file_key AS "fileKey",file_name AS "fileName" FROM resources WHERE id=${resourceId} AND status='approved' AND visibility='public' LIMIT 1`;
   if (!rows[0]) throw new Error("Approved resource not found.");
   await recordResourceEvent(resourceId, "download", userId);
+  if (rows[0].fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(rows[0].fileKey.slice("external:".length)), fileName: rows[0].fileName };
   return { url: await createPrivateDownloadUrl(rows[0].fileKey), fileName: rows[0].fileName };
 }
 

@@ -40,6 +40,8 @@ After reseeding the academic taxonomy, the authenticated upload form's AEIE subj
 
 With AEIE, 3rd Year, and 5th Semester selected, the upload form correctly narrowed the subject list to Control Systems, Microprocessors and Microcontrollers, Industrial Instrumentation, Process Control, and Digital Signal Processing.
 
+The authenticated dashboard was rechecked after the storage-conservation update. The form shows a `Document — PDF or ZIP, max 2 MB` control, the optional `External Resource Link (Google Drive / OneDrive)` field, and the guidance to compress PDFs or use an external link for larger resources.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.
