@@ -79,3 +79,11 @@ On 2026-08-25, the same settled browser page was inspected under a true 375 × 8
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.
+
+## Catalogue filter interaction repair
+
+On 2026-08-25, the public catalogue was reproduced with a live AEIE branch selection. The prior implementation changed the URL but allowed a stale router location value to reset the controlled select back to `All branches`. The catalogue now retains filter parameters in immediate React state, updates that state and the URL together, and only synchronizes from browser history on `popstate`.
+
+The live repaired interface was verified by selecting AEIE, 2nd Year, 3rd Semester, `SENSOR AMD TRANSDUCER`, and Notes in sequence. Each control visibly retained its selection, the URL accumulated the matching `branch`, `year`, `semester`, `subject`, and `type` parameters, and the compound query returned the one matching approved resource. `Clear filters` then restored the unfiltered URL and visible `All …` select states.
+
+The public catalogue Subject selector now displays the requested muted helper text directly beneath the control: `Note: Only subjects with available resources appear in this list. If your subject is missing, it means no materials have been uploaded for it yet.` The copy was confirmed in the live rendered page and covered by the catalogue-filter regression test.

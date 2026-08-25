@@ -96,3 +96,7 @@
 - [x] Add focused coverage that the homepage contract omits former popular/important resource lists and caps recent resources at four.
 - [x] Verify the mobile homepage’s branch-first and capped-recent layout using responsive UI contract coverage alongside the captured mobile runtime view.
 - [x] Obtain inspectable mobile-browser runtime evidence for the branch-first cards and the capped recently approved section.
+- [x] Diagnose why public catalogue branch, year, semester, subject, and type selectors do not update their visible selection or results.
+- [x] Repair public catalogue filter state updates, URL/query synchronization, and filtered-result refresh behavior.
+- [x] Add regression coverage for interactive catalogue filter selection and verify the live public interface.
+- [x] Add the requested muted helper text below the public catalogue Subject filter explaining why only available subjects appear.
