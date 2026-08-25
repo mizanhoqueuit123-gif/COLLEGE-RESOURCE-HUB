@@ -8,7 +8,7 @@ const filters = z.object({
   branchSlug: z.string().trim().max(180).optional(),
   studyYearId: z.number().int().positive().optional(),
   semesterId: z.number().int().positive().optional(),
-  subjectSlug: z.string().trim().max(220).optional(),
+  subjectName: z.string().trim().min(1).max(220).optional(),
   resourceTypeSlug: z.string().trim().max(120).optional(),
   importantOnly: z.boolean().optional(),
   order: z.enum(["recent", "popular"]).optional(),

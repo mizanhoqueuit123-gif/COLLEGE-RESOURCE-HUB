@@ -78,3 +78,8 @@
 - [x] Exercise a failing signed-upload path and confirm the dashboard presents the friendly in-form error without a raw JSON parse message.
 - [x] Verify the final signed-file `student.submitResource` failure path returns structured tRPC JSON when the server rejects an invalid or missing storage object.
 - [x] Trigger a signed-upload failure from the dashboard and confirm its persistent in-form message is friendly and contains no raw JSON parse error.
+- [x] Derive public catalogue subject options from unique subject names on currently approved resources, including manually typed values.
+- [x] Update catalogue subject filtering to match approved resource subject text and verify newly approved resources become filterable immediately.
+- [x] Add automated approval-to-catalogue-subject synchronization coverage and verify the live public filter UI.
+- [x] Verify an approved manually typed subject appears in the live Subject filter, select it, and confirm the matching resource is returned.
+- [x] Add integrated test coverage that confirms approval-derived subject options and case-insensitive subject filtering stay synchronized.

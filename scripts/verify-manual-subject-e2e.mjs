@@ -50,6 +50,10 @@ try {
   if (publicDetail?.subject?.name !== "Process Instrumentation Validation" || publicDetail?.subject?.code !== null) throw new Error("Approved public detail does not render the manual subject label without a subject table record.");
   const catalogue = await request("public.resources", { query: "Manual subject workflow verification", page: 1, pageSize: 12 }, "GET");
   if (!catalogue?.items?.some(resource => resource.id === resourceId && resource.subjectName === "Process Instrumentation Validation")) throw new Error("Approved public catalogue does not render the manual subject label.");
+  const taxonomy = await request("public.taxonomy", undefined, "GET");
+  if (!taxonomy?.approvedSubjects?.some(subject => subject.name === "Process Instrumentation Validation")) throw new Error("The approved typed subject is absent from the dynamic catalogue subject options.");
+  const subjectFilteredCatalogue = await request("public.resources", { subjectName: "process instrumentation validation", page: 1, pageSize: 12 }, "GET");
+  if (!subjectFilteredCatalogue?.items?.some(resource => resource.id === resourceId)) throw new Error("The dynamic subject filter does not return the approved typed-subject resource.");
   console.log("Typed subject submission, review, and persistence verification passed.");
 } finally {
   if (resourceId) {

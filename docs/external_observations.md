@@ -54,6 +54,10 @@ For final feedback coverage, the authenticated dashboard was prepared with requi
 
 The live signed-upload failure verification completed with the persistent in-form message `The PDF file content could not be verified.` The dashboard did not expose a raw JSON parse error, and no pending resource was created for the invalid fixture.
 
+The public catalogue subject selector now reads dynamic approved-resource subject options. With no approved resources left after cleanup, the selector correctly exposes only `All subjects`, confirming it no longer leaks static subject-table records into the public filter.
+
+The dynamic subject UI was then verified with a temporary approved manual-subject resource. `Dynamic Catalogue Subject Verification` appeared as a selectable Subject option; selecting it produced the subject query parameter and returned its single matching public resource. The temporary fixture will be removed after this verification.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

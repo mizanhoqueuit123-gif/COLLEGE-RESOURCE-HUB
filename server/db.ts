@@ -38,13 +38,13 @@ export async function markLocalUserSignedIn(userId: number) { await getSupabaseS
 
 export async function ensureBootstrapRole(user: User) { if (!isConfiguredSuperAdmin(user.email) || user.institutionRole === "super_admin") return user; await getSupabaseSql()`UPDATE users SET role = 'admin', institution_role = 'super_admin' WHERE id = ${user.id}`; return { ...user, role: "admin" as const, institutionRole: "super_admin" as const }; }
 
-export type PublicResourceFilters = { query?: string; branchSlug?: string; studyYearId?: number; semesterId?: number; subjectSlug?: string; resourceTypeSlug?: string; importantOnly?: boolean; order?: "recent" | "popular"; limit?: number; offset?: number };
+export type PublicResourceFilters = { query?: string; branchSlug?: string; studyYearId?: number; semesterId?: number; subjectName?: string; resourceTypeSlug?: string; importantOnly?: boolean; order?: "recent" | "popular"; limit?: number; offset?: number };
 
 export async function listPublicResources(filters: PublicResourceFilters = {}) {
   const sql = getSupabaseSql(); const query = filters.query?.trim() || null; const limit = filters.limit ?? 12; const offset = filters.offset ?? 0;
   return sql`SELECT r.id, r.title, r.slug, r.description, r.academic_year AS "academicYear", r.view_count AS "viewCount", r.download_count AS "downloadCount", r.is_important AS "isImportant", r.created_at AS "createdAt", b.code AS "branchCode", b.name AS "branchName", b.slug AS "branchSlug", r.subject_name AS "subjectName", s.code AS "subjectCode", s.slug AS "subjectSlug", se.label AS "semesterLabel", y.label AS "studyYearLabel", rt.name AS "resourceTypeName", rt.slug AS "resourceTypeSlug"
     FROM resources r JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN semesters se ON se.id=r.semester_id JOIN study_years y ON y.id=r.study_year_id JOIN resource_types rt ON rt.id=r.resource_type_id
-    WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND (${filters.branchSlug ?? null}::text IS NULL OR b.slug=${filters.branchSlug ?? null}) AND (${filters.studyYearId ?? null}::int IS NULL OR r.study_year_id=${filters.studyYearId ?? null}) AND (${filters.semesterId ?? null}::int IS NULL OR r.semester_id=${filters.semesterId ?? null}) AND (${filters.subjectSlug ?? null}::text IS NULL OR s.slug=${filters.subjectSlug ?? null}) AND (${filters.resourceTypeSlug ?? null}::text IS NULL OR rt.slug=${filters.resourceTypeSlug ?? null}) AND (${filters.importantOnly ?? false} = false OR r.is_important = true) AND (${query}::text IS NULL OR r.title ILIKE '%' || ${query} || '%' OR COALESCE(r.description,'') ILIKE '%' || ${query} || '%' OR r.subject_name ILIKE '%' || ${query} || '%' OR COALESCE(s.code,'') ILIKE '%' || ${query} || '%')
+    WHERE r.status=${publicStatus} AND r.visibility=${publicVisibility} AND (${filters.branchSlug ?? null}::text IS NULL OR b.slug=${filters.branchSlug ?? null}) AND (${filters.studyYearId ?? null}::int IS NULL OR r.study_year_id=${filters.studyYearId ?? null}) AND (${filters.semesterId ?? null}::int IS NULL OR r.semester_id=${filters.semesterId ?? null}) AND (${filters.subjectName ?? null}::text IS NULL OR LOWER(TRIM(r.subject_name))=LOWER(TRIM(${filters.subjectName ?? null}))) AND (${filters.resourceTypeSlug ?? null}::text IS NULL OR rt.slug=${filters.resourceTypeSlug ?? null}) AND (${filters.importantOnly ?? false} = false OR r.is_important = true) AND (${query}::text IS NULL OR r.title ILIKE '%' || ${query} || '%' OR COALESCE(r.description,'') ILIKE '%' || ${query} || '%' OR r.subject_name ILIKE '%' || ${query} || '%' OR COALESCE(s.code,'') ILIKE '%' || ${query} || '%')
     ORDER BY ${filters.order === "popular" ? sql`r.download_count DESC, r.view_count DESC` : sql`r.created_at DESC`} LIMIT ${limit} OFFSET ${offset}`;
 }
 
@@ -152,7 +152,8 @@ export async function getAcademicTaxonomy() {
   const semesters = await sql`SELECT id,semester_number AS "semesterNumber",label FROM semesters WHERE is_active=true ORDER BY display_order`;
   const resourceTypes = await sql`SELECT id,name,slug FROM resource_types WHERE is_active=true ORDER BY display_order`;
   const subjects = await sql`SELECT id,branch_id AS "branchId",study_year_id AS "studyYearId",semester_id AS "semesterId",code,name,slug FROM subjects WHERE is_active=true ORDER BY name`;
-  return { branches, studyYears, semesters, resourceTypes, subjects };
+  const approvedSubjects = await sql`SELECT MIN(TRIM(subject_name)) AS name FROM resources WHERE status=${publicStatus} AND visibility=${publicVisibility} AND NULLIF(TRIM(subject_name),'') IS NOT NULL GROUP BY LOWER(TRIM(subject_name)) ORDER BY LOWER(MIN(TRIM(subject_name)))`;
+  return { branches, studyYears, semesters, resourceTypes, subjects, approvedSubjects };
 }
 
 export async function updateStudentProfile(userId: number, input: { name?: string; rollNumber?: string; branchId?: number; studyYearId?: number }) {
