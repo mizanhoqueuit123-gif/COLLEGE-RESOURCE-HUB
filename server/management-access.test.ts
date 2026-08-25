@@ -10,6 +10,14 @@ function studentContext(): TrpcContext {
   };
 }
 
+function moderatorContext(): TrpcContext {
+  return {
+    user: { id: 92, openId: "moderator-access-test", name: "Moderator", email: "moderator@example.edu", loginMethod: "test", role: "admin", institutionRole: "moderator", branchId: null, studyYearId: null, rollNumber: null, profileCompleted: false, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => undefined } as TrpcContext["res"],
+  };
+}
+
 describe("management authorization", () => {
   it("denies a student access to analytics and footer settings", async () => {
     const caller = appRouter.createCaller(studentContext());
@@ -21,5 +29,13 @@ describe("management authorization", () => {
     const caller = appRouter.createCaller(studentContext());
     await expect(caller.management.pendingResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.previewPendingResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.approvedResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.removeResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("allows moderators to review but denies them destructive resource removal", async () => {
+    const caller = appRouter.createCaller(moderatorContext());
+    await expect(caller.management.removeResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.approvedResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

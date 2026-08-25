@@ -109,8 +109,8 @@ export async function uploadPendingResourceFile(userId: number, file: ResourceFi
   return { key, safeName };
 }
 
-export async function createPrivateDownloadUrl(key: string) {
-  const { data, error } = await getSupabaseAdmin().storage.from(bucketName()).createSignedUrl(key, 60);
+export async function createPrivateDownloadUrl(key: string, downloadFileName?: string) {
+  const { data, error } = await getSupabaseAdmin().storage.from(bucketName()).createSignedUrl(key, 60, downloadFileName ? { download: downloadFileName } : undefined);
   if (error || !data?.signedUrl) throw new Error("The document is not available for download.");
   return data.signedUrl;
 }

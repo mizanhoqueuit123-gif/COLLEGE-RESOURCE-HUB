@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
+import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, removeResource, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getSupabaseAdmin } from "../supabase";
@@ -15,6 +15,10 @@ export const managementRouter = router({
   pendingResources: protectedProcedure.query(({ ctx }) => {
     assertCapability(ctx.user.institutionRole, "resourceReview");
     return listPendingResources();
+  }),
+  approvedResources: protectedProcedure.query(({ ctx }) => {
+    assertCapability(ctx.user.institutionRole, "resourceRemoval");
+    return listApprovedResourcesForManagement();
   }),
   previewPendingResource: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => {
     assertCapability(ctx.user.institutionRole, "resourceReview");
@@ -37,6 +41,10 @@ export const managementRouter = router({
     if (input.status === "rejected" && !input.rejectionReason) throw new TRPCError({ code: "BAD_REQUEST", message: "A rejection reason is required." });
     await reviewResource(ctx.user.id, input.resourceId, input.status, input.rejectionReason);
     return { success: true };
+  }),
+  removeResource: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    assertCapability(ctx.user.institutionRole, "resourceRemoval");
+    return removeResource(ctx.user.id, input.resourceId);
   }),
   publishAnnouncement: protectedProcedure.input(z.object({ id: z.number().int().positive(), isPublished: z.boolean() })).mutation(async ({ input, ctx }) => {
     assertCapability(ctx.user.institutionRole, "announcementManage");

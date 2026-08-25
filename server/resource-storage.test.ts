@@ -1,10 +1,24 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FILE_TOO_LARGE_MESSAGE, resourceUploadPolicy, validateExternalResourceUrl, validateResourceFile } from "./resourceStorage";
+
+const publicDownloadSource = readFileSync(resolve(import.meta.dirname, "db.ts"), "utf8");
 
 describe("resource upload validation", () => {
   it("accepts a declared PDF payload that matches its byte size", () => {
     const payload = Buffer.from("%PDF-1.7\nuit resource");
     expect(validateResourceFile({ fileName: "notes.pdf", mimeType: "application/pdf", size: payload.length, base64: payload.toString("base64") })).toEqual(payload);
+  });
+  it("preserves every original PDF byte through validation without compression or rewriting", () => {
+    const original = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from(Array.from({ length: 4096 }, (_, index) => index % 256))]);
+    const validated = validateResourceFile({ fileName: "original-quality.pdf", mimeType: "application/pdf", size: original.length, base64: original.toString("base64") });
+    expect(validated.equals(original)).toBe(true);
+    expect(createHash("sha256").update(validated).digest("hex")).toBe(createHash("sha256").update(original).digest("hex"));
+  });
+  it("requests the original stored filename for secure downloads instead of a transformed preview", () => {
+    expect(publicDownloadSource).toContain("createPrivateDownloadUrl(rows[0].fileKey, rows[0].fileName)");
   });
   it("accepts a correctly formed PDF at the exact 5 MB boundary", () => {
     const payload = Buffer.alloc(5 * 1024 * 1024);

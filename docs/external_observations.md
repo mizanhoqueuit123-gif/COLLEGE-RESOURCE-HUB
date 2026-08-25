@@ -87,3 +87,15 @@ On 2026-08-25, the public catalogue was reproduced with a live AEIE branch selec
 The live repaired interface was verified by selecting AEIE, 2nd Year, 3rd Semester, `SENSOR AMD TRANSDUCER`, and Notes in sequence. Each control visibly retained its selection, the URL accumulated the matching `branch`, `year`, `semester`, `subject`, and `type` parameters, and the compound query returned the one matching approved resource. `Clear filters` then restored the unfiltered URL and visible `All …` select states.
 
 The public catalogue Subject selector now displays the requested muted helper text directly beneath the control: `Note: Only subjects with available resources appear in this list. If your subject is missing, it means no materials have been uploaded for it yet.` The copy was confirmed in the live rendered page and covered by the catalogue-filter regression test.
+
+## PDF fidelity and resource removal management
+
+The direct document path was audited on 2026-08-25. Browser uploads send the original `File` bytes directly to the short-lived private Supabase upload URL; the server verifies those bytes without rewriting them, and secure download links now request the original stored filename as a download. A byte-for-byte SHA-256 regression check confirms that PDF validation does not compress, alter, or degrade the document payload.
+
+The authenticated super-admin dashboard now shows a `Remove` action beside `Approve` for pending submissions and a separate `Approved resources` management list with `View` and `Remove` actions. Removal requires an accessible in-app confirmation and is restricted to the dedicated super-admin-only removal capability. It removes the database resource and its public/private access reference, invalidates public discovery caches, and retains an audit record. The user-confirmed real approved resource was not modified.
+
+For final live workflow verification, two isolated external-link fixtures were created: one pending and one approved. The authenticated super-admin dashboard displayed the pending fixture in the review queue and the approved fixture in published catalogue management, while the user-confirmed AEIE Notes resource remained separate and untouched.
+
+On 2026-08-25, each isolated fixture was removed through the dashboard’s in-app confirmation dialog. The pending queue fell from one item to zero, and the published management list fell from two items to one. The remaining published resource was the user-confirmed AEIE Notes document, confirming that no user content was removed during the verification.
+
+The former public URL for the removed approved fixture then resolved to the application’s `This approved resource is unavailable.` state with a `Browse resources` link. This verifies that removal is reflected in public-detail access as well as the super-admin management lists.

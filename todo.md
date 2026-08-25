@@ -100,3 +100,11 @@
 - [x] Repair public catalogue filter state updates, URL/query synchronization, and filtered-result refresh behavior.
 - [x] Add regression coverage for interactive catalogue filter selection and verify the live public interface.
 - [x] Add the requested muted helper text below the public catalogue Subject filter explaining why only available subjects appear.
+- [x] Audit the signed private-storage upload and download path to confirm PDFs are stored and served byte-for-byte without quality degradation.
+- [x] Add a protected super-admin action to reject/delete pending resources and remove their private access reference where applicable.
+- [x] Add a protected super-admin action and dashboard control to remove already approved resources from public discovery and private access.
+- [x] Add deletion authorization and PDF byte-fidelity regression coverage, then verify both lifecycle workflows live.
+- [x] Prove signed private-storage upload and signed public download preserve a known PDF byte-for-byte end to end.
+- [x] Restrict pending and approved resource removal to super-admin users and prove moderators are denied.
+- [x] Verify pending and approved removal with isolated live fixtures, including disappearance from management and public discovery, without touching user content.
+- [x] Replace the browser-native removal confirmation with an in-app accessible confirmation dialog and re-verify both isolated fixture removals.

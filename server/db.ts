@@ -76,6 +76,16 @@ export async function reviewResource(actorId: number, resourceId: number, status
   if (!rows[0]) throw new Error(status === "approved" ? "Only pending resources can be approved." : "Resource not found.");
   await writeAuditLog(actorId, `resource.${status}`, "resource", String(resourceId), { rejectionReason });
 }
+export async function removeResource(actorId: number, resourceId: number) {
+  const rows = await getSupabaseSql()<Array<{ id: number; status: string; fileName: string }>>`
+    DELETE FROM resources
+    WHERE id=${resourceId} AND status IN ('pending','approved')
+    RETURNING id,status,file_name AS "fileName"
+  `;
+  if (!rows[0]) throw new Error("Only pending or approved resources can be removed.");
+  await writeAuditLog(actorId, "resource.removed", "resource", String(resourceId), { priorStatus: rows[0].status, fileName: rows[0].fileName, storageReferenceRemoved: true });
+  return rows[0];
+}
 export async function publishAnnouncement(actorId: number, id: number, isPublished: boolean) { await getSupabaseSql()`UPDATE announcements SET is_published=${isPublished},published_at=${isPublished ? new Date() : null} WHERE id=${id}`; await writeAuditLog(actorId, isPublished ? "announcement.published" : "announcement.unpublished", "announcement", String(id)); }
 export async function updateFooterDisclaimer(actorId: number, value: string) { await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('footer_disclaimer',${value},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`; await writeAuditLog(actorId, "settings.footer_disclaimer_updated", "setting", "footer_disclaimer"); }
 export async function writeAuditLog(actorId: number | undefined, action: string, entityType: string, entityId?: string, detail?: Record<string, unknown>) { await getSupabaseSql()`INSERT INTO audit_logs (actor_id,action,entity_type,entity_id,detail) VALUES (${actorId ?? null},${action},${entityType},${entityId ?? null},${JSON.stringify(detail ?? null)}::jsonb)`; }
@@ -106,6 +116,9 @@ export async function getAdminDashboard() {
 
 export async function listPendingResources() {
   return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.file_name AS "fileName",r.file_key LIKE 'external:%' AS "isExternal",r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",s.code AS "subjectCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id LEFT JOIN subjects s ON s.id=r.subject_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 50`;
+}
+export async function listApprovedResourcesForManagement() {
+  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.subject_name AS "subjectName",r.file_name AS "fileName",r.file_key LIKE 'external:%' AS "isExternal",r.created_at AS "createdAt",u.name AS "uploadedByName",u.email AS "uploadedByEmail",b.code AS "branchCode",rt.name AS "resourceTypeName" FROM resources r JOIN users u ON u.id=r.uploaded_by JOIN branches b ON b.id=r.branch_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.status='approved' AND r.visibility='public' ORDER BY r.created_at DESC LIMIT 100`;
 }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -143,7 +156,7 @@ export async function getSignedResourceDownload(userId: number, resourceId: numb
   if (!rows[0]) throw new Error("Approved resource not found.");
   await recordResourceEvent(resourceId, "download", userId);
   if (rows[0].fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(rows[0].fileKey.slice("external:".length)), fileName: rows[0].fileName };
-  return { url: await createPrivateDownloadUrl(rows[0].fileKey), fileName: rows[0].fileName };
+  return { url: await createPrivateDownloadUrl(rows[0].fileKey, rows[0].fileName), fileName: rows[0].fileName };
 }
 
 type PreviewRow = { fileKey: string; fileName: string };
