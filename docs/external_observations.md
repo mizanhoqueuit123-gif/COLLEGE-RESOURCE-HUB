@@ -34,6 +34,8 @@ The authenticated dashboard subsequently loaded as the local `super_admin` accou
 
 The dashboard was reloaded after serializing student queries and increasing the bounded Supabase pool capacity. Its initial loading skeleton appeared as expected; the subsequent settled state is being verified separately.
 
+The functional dashboard upload form was verified in an authenticated super-admin session. It exposes title, file, branch, study year, semester, subject, resource type, academic-year, and description controls. Selecting CSE revealed the live `CSE101 · Fundamentals of Computing` subject option from the database.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

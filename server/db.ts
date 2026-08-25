@@ -167,7 +167,7 @@ export async function createBranch(actorId: number, input: { code: string; name:
 
 export async function createSubject(actorId: number, input: { code: string; name: string; branchId: number; studyYearId: number; semesterId: number }) {
   const slug = slugify(`${input.code}-${input.name}`);
-  const rows = await getSupabaseSql()`INSERT INTO subjects (code,name,slug,branch_id,study_year_id,semester_id,display_order) SELECT ${input.code.toUpperCase()},${input.name},${slug},${input.branchId},${input.studyYearId},${input.semesterId},COALESCE((SELECT MAX(display_order)+1 FROM subjects WHERE branch_id=${input.branchId}),1) WHERE EXISTS (SELECT 1 FROM branches WHERE id=${input.branchId} AND is_active=true) AND EXISTS (SELECT 1 FROM study_years WHERE id=${input.studyYearId} AND is_active=true) AND EXISTS (SELECT 1 FROM semesters WHERE id=${input.semesterId} AND is_active=true) RETURNING id,code,name,slug`;
+  const rows = await getSupabaseSql()`INSERT INTO subjects (code,name,slug,branch_id,study_year_id,semester_id) SELECT ${input.code.toUpperCase()},${input.name},${slug},${input.branchId},${input.studyYearId},${input.semesterId} WHERE EXISTS (SELECT 1 FROM branches WHERE id=${input.branchId} AND is_active=true) AND EXISTS (SELECT 1 FROM study_years WHERE id=${input.studyYearId} AND is_active=true) AND EXISTS (SELECT 1 FROM semesters WHERE id=${input.semesterId} AND is_active=true) RETURNING id,code,name,slug`;
   if (!rows[0]) throw new Error("The selected subject taxonomy is not available.");
   await writeAuditLog(actorId, "taxonomy.subject_created", "subject", String(rows[0].id));
   return rows[0];
