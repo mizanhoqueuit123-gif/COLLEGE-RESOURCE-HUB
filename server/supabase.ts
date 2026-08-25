@@ -8,7 +8,7 @@ export function getSupabaseSql() {
   if (!client) {
     const connectionString = process.env.SUPABASE_DB_URL;
     if (!connectionString) throw new Error("SUPABASE_DB_URL is not configured.");
-    client = postgres(connectionString, { prepare: false, max: 5, idle_timeout: 10, connect_timeout: 10, max_lifetime: 60 * 10 });
+    client = postgres(connectionString, { prepare: false, max: 12, idle_timeout: 10, connect_timeout: 10, max_lifetime: 60 * 10 });
   }
   return client;
 }

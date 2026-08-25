@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getAdminDashboard, listPendingResources, publishAnnouncement, reviewResource, updateFooterDisclaimer } from "../db";
+import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getSupabaseAdmin } from "../supabase";
@@ -16,6 +16,18 @@ export const managementRouter = router({
     assertCapability(ctx.user.institutionRole, "resourceReview");
     return listPendingResources();
   }),
+  taxonomy: protectedProcedure.query(({ ctx }) => {
+    assertCapability(ctx.user.institutionRole, "taxonomyManage");
+    return getAcademicTaxonomy();
+  }),
+  createBranch: protectedProcedure.input(z.object({ code: z.string().trim().min(2).max(16).regex(/^[A-Za-z0-9& -]+$/), name: z.string().trim().min(3).max(160) })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "taxonomyManage");
+    return createBranch(ctx.user.id, input);
+  }),
+  createSubject: protectedProcedure.input(z.object({ code: z.string().trim().min(2).max(32), name: z.string().trim().min(3).max(180), branchId: z.number().int().positive(), studyYearId: z.number().int().positive(), semesterId: z.number().int().positive() })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "taxonomyManage");
+    return createSubject(ctx.user.id, input);
+  }),
   reviewResource: protectedProcedure.input(resourceReviewInput).mutation(async ({ input, ctx }) => {
     assertCapability(ctx.user.institutionRole, "resourceReview");
     if (input.status === "rejected" && !input.rejectionReason) throw new TRPCError({ code: "BAD_REQUEST", message: "A rejection reason is required." });
@@ -27,6 +39,14 @@ export const managementRouter = router({
     await publishAnnouncement(ctx.user.id, input.id, input.isPublished);
     return { success: true };
   }),
+  createAnnouncement: protectedProcedure.input(z.object({ title: z.string().trim().min(4).max(220), summary: z.string().trim().min(8).max(600), body: z.string().trim().min(8).max(10000), isPublished: z.boolean() })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "announcementManage");
+    return createAnnouncement(ctx.user.id, input);
+  }),
+  reports: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return listReportsForManagement(); }),
+  resolveReport: protectedProcedure.input(z.object({ reportId: z.number().int().positive(), status: z.enum(["resolved", "dismissed"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return resolveReport(ctx.user.id, input.reportId, input.status); }),
+  users: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "userManage"); return listManagedUsers(); }),
+  updateInstitutionRole: protectedProcedure.input(z.object({ userId: z.number().int().positive(), role: z.enum(["student", "moderator", "super_admin"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "userManage"); return updateInstitutionRole(ctx.user.id, input.userId, input.role); }),
   updateFooterDisclaimer: protectedProcedure.input(z.object({ value: z.string().trim().min(30).max(1000) })).mutation(async ({ input, ctx }) => {
     assertCapability(ctx.user.institutionRole, "settingsManage");
     await updateFooterDisclaimer(ctx.user.id, input.value);

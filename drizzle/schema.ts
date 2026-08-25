@@ -13,7 +13,7 @@ const updatedAt = () => timestamp("updated_at", { withTimezone: true }).defaultN
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   openId: varchar("open_id", { length: 64 }).notNull().unique(),
-  name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("login_method", { length: 64 }),
+  name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("login_method", { length: 64 }), passwordHash: varchar("password_hash", { length: 255 }),
   role: userRoleEnum("role").default("user").notNull(), institutionRole: institutionRoleEnum("institution_role").default("student").notNull(),
   branchId: integer("branch_id"), studyYearId: integer("study_year_id"), rollNumber: varchar("roll_number", { length: 64 }), profileCompleted: boolean("profile_completed").default(false).notNull(),
   createdAt: createdAt(), updatedAt: updatedAt(), lastSignedIn: timestamp("last_signed_in", { withTimezone: true }).defaultNow().notNull(),

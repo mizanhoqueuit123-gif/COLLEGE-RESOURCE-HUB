@@ -35,7 +35,7 @@ Install dependencies, configure the secret values above in the environment, then
 ```bash
 pnpm install
 pnpm db:push
-pnpm seed:acad
+pnpm seed:academic
 pnpm dev
 ```
 
@@ -50,13 +50,15 @@ The canonical PostgreSQL schema is located at `drizzle/schema.ts`. The migration
 pnpm db:push
 
 # Seed only safe academic taxonomy and editable footer settings
-pnpm seed:acad
+pnpm seed:academic
 
 # Verify the Supabase schema, connection, storage client, and application query layer
 pnpm vitest run server/supabase-connection.test.ts
 ```
 
 The seed command only creates a baseline academic taxonomy: UIT branch names, study years, semesters, resource types, permissions, and an editable disclaimer. It **does not** create resource documents, engagement events, reviews, ratings, testimonials, announcements, or user-generated activity.
+
+If the platform OAuth portal is unavailable during first-run setup, run `pnpm bootstrap:local-admin` once. It prints a one-time local administrator credential pair; store it in a password manager, then sign in through the protected dashboard’s **Use local administrator fallback** form. The password is stored only as a salted scrypt hash.
 
 ## Document-security policy
 

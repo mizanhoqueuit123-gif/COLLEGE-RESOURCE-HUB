@@ -16,6 +16,24 @@ On 2026-08-24, a direct browser request to the no-input `public.home` tRPC endpo
 
 The `/dashboard` route was observed in an unauthenticated browser session. After its initial loading state, it correctly redirected to the platform sign-in page rather than exposing student or management information. This is the expected secure behavior for a protected route.
 
+The secure sign-in page is now open for authorized moderator or super-admin verification of the staff dashboard. No protected data or management controls were exposed before authentication.
+
+## OAuth redirect incident
+
+The login trigger was corrected to use the supported `/login` path with `app_id` and `redirect_url` authorization parameters. A browser attempt then reached the corrected URL but received a CloudFront-generated HTTP 403 before authentication. The failure is therefore outside the application callback logic and requires the platform OAuth application/portal configuration to allow this redirect and application identifier.
+
+The dashboard route was also found to invoke an automatic OAuth redirect from the page component before its layout could display the local fallback form. This redirect must be removed so the user can choose the secure local-administrator fallback when the external OAuth portal is unavailable.
+
+After removing the premature redirect, the protected dashboard now renders its local administrator fallback with an email field, password field, and rate-limited sign-in control instead of navigating away to the external OAuth portal.
+
+The browser automation interface did not submit the collapsed local fallback form reliably after credential entry. The same endpoint was independently verified with the generated administrator credentials: it returned HTTP 200, issued the application session cookie, and authorized the authenticated `auth.me` endpoint as a `super_admin` user.
+
+The local authentication endpoint also returned HTTP 200 when invoked in the browser, establishing its same-origin session cookie before reloading the protected dashboard for administrator verification.
+
+The authenticated dashboard subsequently loaded as the local `super_admin` account and displayed the student profile, live platform overview, approval queue, reports, announcement, branch-taxonomy, institution-role, and editable public-disclaimer controls. This confirms the local fallback session is accepted by the protected server and the role-aware dashboard.
+
+The dashboard was reloaded after serializing student queries and increasing the bounded Supabase pool capacity. Its initial loading skeleton appeared as expected; the subsequent settled state is being verified separately.
+
 ## Public catalogue regression check
 
 After adding live taxonomy filters, the `/resources` route initially remained in its loading state. The academic-taxonomy read was then serialized and the server restarted. A subsequent browser verification confirmed that the branch, study-year, and document-type controls populated from Supabase and that the selected approved-resource query completed with the correct zero-resource state.

@@ -8,6 +8,13 @@
       "when": 1787587513430,
       "tag": "0000_smooth_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787626290823,
+      "tag": "0001_tense_calypso",
+      "breakpoints": true
     }
   ]
 }

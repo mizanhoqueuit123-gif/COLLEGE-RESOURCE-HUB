@@ -24,6 +24,18 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
 export async function getUserByOpenId(openId: string): Promise<User | undefined> { const rows = await getSupabaseSql()<User[]>`SELECT id, open_id AS "openId", name, email, login_method AS "loginMethod", role, institution_role AS "institutionRole", branch_id AS "branchId", study_year_id AS "studyYearId", roll_number AS "rollNumber", profile_completed AS "profileCompleted", created_at AS "createdAt", updated_at AS "updatedAt", last_signed_in AS "lastSignedIn" FROM users WHERE open_id = ${openId} LIMIT 1`; return rows[0]; }
 
+export async function getLocalLoginUser(email: string) {
+  const rows = await getSupabaseSql()<Array<User & { passwordHash: string | null }>>`SELECT id, open_id AS "openId", name, email, login_method AS "loginMethod", password_hash AS "passwordHash", role, institution_role AS "institutionRole", branch_id AS "branchId", study_year_id AS "studyYearId", roll_number AS "rollNumber", profile_completed AS "profileCompleted", created_at AS "createdAt", updated_at AS "updatedAt", last_signed_in AS "lastSignedIn" FROM users WHERE LOWER(email)=LOWER(${email}) AND login_method='local' LIMIT 1`;
+  return rows[0];
+}
+
+export async function createLocalAdminUser(input: { openId: string; email: string; name: string; passwordHash: string }) {
+  const rows = await getSupabaseSql()<User[]>`INSERT INTO users (open_id,name,email,login_method,password_hash,role,institution_role,last_signed_in,profile_completed) VALUES (${input.openId},${input.name},${input.email},'local',${input.passwordHash},'admin','super_admin',NOW(),true) RETURNING id, open_id AS "openId", name, email, login_method AS "loginMethod", role, institution_role AS "institutionRole", branch_id AS "branchId", study_year_id AS "studyYearId", roll_number AS "rollNumber", profile_completed AS "profileCompleted", created_at AS "createdAt", updated_at AS "updatedAt", last_signed_in AS "lastSignedIn"`;
+  return rows[0];
+}
+
+export async function markLocalUserSignedIn(userId: number) { await getSupabaseSql()`UPDATE users SET last_signed_in=NOW() WHERE id=${userId}`; }
+
 export async function ensureBootstrapRole(user: User) { if (!isConfiguredSuperAdmin(user.email) || user.institutionRole === "super_admin") return user; await getSupabaseSql()`UPDATE users SET role = 'admin', institution_role = 'super_admin' WHERE id = ${user.id}`; return { ...user, role: "admin" as const, institutionRole: "super_admin" as const }; }
 
 export type PublicResourceFilters = { query?: string; branchSlug?: string; studyYearId?: number; semesterId?: number; subjectSlug?: string; resourceTypeSlug?: string; importantOnly?: boolean; order?: "recent" | "popular"; limit?: number; offset?: number };
@@ -65,27 +77,26 @@ export async function writeAuditLog(actorId: number | undefined, action: string,
 
 export async function getStudentDashboard(userId: number) {
   const sql = getSupabaseSql();
-  const [bookmarks, uploads, downloads, reports, recentUploads] = await Promise.all([
-    sql`SELECT COUNT(*)::int AS count FROM bookmarks WHERE user_id=${userId}`,
-    sql`SELECT COUNT(*)::int AS count FROM resources WHERE uploaded_by=${userId}`,
-    sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE user_id=${userId} AND event_type='download'`,
-    sql`SELECT COUNT(*)::int AS count FROM reports WHERE reported_by=${userId} AND status IN ('open','reviewing')`,
-    sql`SELECT id,title,slug,status,created_at AS "createdAt" FROM resources WHERE uploaded_by=${userId} ORDER BY created_at DESC LIMIT 5`,
-  ]);
+  const bookmarks = await sql`SELECT COUNT(*)::int AS count FROM bookmarks WHERE user_id=${userId}`;
+  const uploads = await sql`SELECT COUNT(*)::int AS count FROM resources WHERE uploaded_by=${userId}`;
+  const downloads = await sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE user_id=${userId} AND event_type='download'`;
+  const reports = await sql`SELECT COUNT(*)::int AS count FROM reports WHERE reported_by=${userId} AND status IN ('open','reviewing')`;
+  const recentUploads = await sql`SELECT id,title,slug,status,created_at AS "createdAt" FROM resources WHERE uploaded_by=${userId} ORDER BY created_at DESC LIMIT 5`;
   return { bookmarks: asInt(bookmarks[0]?.count), uploads: asInt(uploads[0]?.count), downloads: asInt(downloads[0]?.count), openReports: asInt(reports[0]?.count), recentUploads };
 }
 
 export async function getAdminDashboard() {
   const sql = getSupabaseSql();
-  const [resources, pending, views, downloads, activeUsers, reports] = await Promise.all([
-    sql`SELECT COUNT(*)::int AS count FROM resources WHERE status='approved' AND visibility='public'`,
-    sql`SELECT COUNT(*)::int AS count FROM resources WHERE status='pending'`,
-    sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE event_type='view'`,
-    sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE event_type='download'`,
-    sql`SELECT COUNT(*)::int AS count FROM users WHERE last_signed_in >= NOW() - INTERVAL '30 days'`,
-    sql`SELECT COUNT(*)::int AS count FROM reports WHERE status IN ('open','reviewing')`,
-  ]);
-  return { approvedResources: asInt(resources[0]?.count), pendingResources: asInt(pending[0]?.count), views: asInt(views[0]?.count), downloads: asInt(downloads[0]?.count), activeUsers: asInt(activeUsers[0]?.count), openReports: asInt(reports[0]?.count) };
+  const resources = await sql`SELECT COUNT(*)::int AS count FROM resources WHERE status='approved' AND visibility='public'`;
+  const pending = await sql`SELECT COUNT(*)::int AS count FROM resources WHERE status='pending'`;
+  const views = await sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE event_type='view'`;
+  const downloads = await sql`SELECT COUNT(*)::int AS count FROM resource_events WHERE event_type='download'`;
+  const activeUsers = await sql`SELECT COUNT(*)::int AS count FROM users WHERE last_signed_in >= NOW() - INTERVAL '30 days'`;
+  const reports = await sql`SELECT COUNT(*)::int AS count FROM reports WHERE status IN ('open','reviewing')`;
+  const branches = await sql`SELECT b.code,b.name,COUNT(r.id) FILTER (WHERE r.status='approved' AND r.visibility='public')::int AS "resourceCount" FROM branches b LEFT JOIN resources r ON r.branch_id=b.id WHERE b.is_active=true GROUP BY b.id,b.code,b.name,b.display_order ORDER BY "resourceCount" DESC,b.display_order LIMIT 6`;
+  const resourceTypes = await sql`SELECT rt.name,rt.slug,COUNT(r.id) FILTER (WHERE r.status='approved' AND r.visibility='public')::int AS "resourceCount" FROM resource_types rt LEFT JOIN resources r ON r.resource_type_id=rt.id WHERE rt.is_active=true GROUP BY rt.id,rt.name,rt.slug,rt.display_order ORDER BY "resourceCount" DESC,rt.display_order LIMIT 6`;
+  const uploads = await sql`SELECT COUNT(*)::int AS count FROM resources WHERE created_at >= NOW() - INTERVAL '30 days'`;
+  return { approvedResources: asInt(resources[0]?.count), pendingResources: asInt(pending[0]?.count), views: asInt(views[0]?.count), downloads: asInt(downloads[0]?.count), activeUsers: asInt(activeUsers[0]?.count), openReports: asInt(reports[0]?.count), uploadsLast30Days: asInt(uploads[0]?.count), branches, resourceTypes };
 }
 
 export async function listPendingResources() {
@@ -144,5 +155,49 @@ export async function updateStudentProfile(userId: number, input: { name?: strin
   }
   const rows = await sql`UPDATE users SET name=COALESCE(${input.name ?? null},name),roll_number=COALESCE(${input.rollNumber ?? null},roll_number),branch_id=COALESCE(${input.branchId ?? null},branch_id),study_year_id=COALESCE(${input.studyYearId ?? null},study_year_id),profile_completed=CASE WHEN COALESCE(${input.branchId ?? null},branch_id) IS NOT NULL AND COALESCE(${input.studyYearId ?? null},study_year_id) IS NOT NULL THEN true ELSE profile_completed END WHERE id=${userId} RETURNING id,name,roll_number AS "rollNumber",branch_id AS "branchId",study_year_id AS "studyYearId",profile_completed AS "profileCompleted"`;
   await writeAuditLog(userId, "profile.updated", "user", String(userId));
+  return rows[0];
+}
+
+export async function createBranch(actorId: number, input: { code: string; name: string }) {
+  const slug = slugify(input.code);
+  const rows = await getSupabaseSql()`INSERT INTO branches (code,name,slug,display_order) VALUES (${input.code.toUpperCase()},${input.name},${slug},COALESCE((SELECT MAX(display_order)+1 FROM branches),1)) RETURNING id,code,name,slug`;
+  await writeAuditLog(actorId, "taxonomy.branch_created", "branch", String(rows[0].id));
+  return rows[0];
+}
+
+export async function createSubject(actorId: number, input: { code: string; name: string; branchId: number; studyYearId: number; semesterId: number }) {
+  const slug = slugify(`${input.code}-${input.name}`);
+  const rows = await getSupabaseSql()`INSERT INTO subjects (code,name,slug,branch_id,study_year_id,semester_id,display_order) SELECT ${input.code.toUpperCase()},${input.name},${slug},${input.branchId},${input.studyYearId},${input.semesterId},COALESCE((SELECT MAX(display_order)+1 FROM subjects WHERE branch_id=${input.branchId}),1) WHERE EXISTS (SELECT 1 FROM branches WHERE id=${input.branchId} AND is_active=true) AND EXISTS (SELECT 1 FROM study_years WHERE id=${input.studyYearId} AND is_active=true) AND EXISTS (SELECT 1 FROM semesters WHERE id=${input.semesterId} AND is_active=true) RETURNING id,code,name,slug`;
+  if (!rows[0]) throw new Error("The selected subject taxonomy is not available.");
+  await writeAuditLog(actorId, "taxonomy.subject_created", "subject", String(rows[0].id));
+  return rows[0];
+}
+
+export async function createAnnouncement(actorId: number, input: { title: string; summary: string; body: string; isPublished: boolean }) {
+  const rows = await getSupabaseSql()`INSERT INTO announcements (title,slug,summary,body,is_published,published_at,created_by) VALUES (${input.title},${`${slugify(input.title)}-${nanoid(6).toLowerCase()}`},${input.summary},${input.body},${input.isPublished},${input.isPublished ? new Date() : null},${actorId}) RETURNING id,title,slug,is_published AS "isPublished"`;
+  await writeAuditLog(actorId, input.isPublished ? "announcement.created_published" : "announcement.created_draft", "announcement", String(rows[0].id));
+  return rows[0];
+}
+
+export async function listReportsForManagement() {
+  return getSupabaseSql()`SELECT rp.id,rp.reason,rp.details,rp.status,rp.created_at AS "createdAt",r.title AS "resourceTitle",u.email AS "reportedByEmail" FROM reports rp JOIN resources r ON r.id=rp.resource_id JOIN users u ON u.id=rp.reported_by WHERE rp.status IN ('open','reviewing') ORDER BY rp.created_at ASC LIMIT 100`;
+}
+
+export async function resolveReport(actorId: number, reportId: number, status: "resolved" | "dismissed") {
+  const rows = await getSupabaseSql()`UPDATE reports SET status=${status},resolved_by=${actorId},resolved_at=NOW() WHERE id=${reportId} AND status IN ('open','reviewing') RETURNING id`;
+  if (!rows[0]) throw new Error("The report is no longer available.");
+  await writeAuditLog(actorId, `report.${status}`, "report", String(reportId));
+  return rows[0];
+}
+
+export async function listManagedUsers() {
+  return getSupabaseSql()`SELECT id,name,email,institution_role AS "institutionRole",profile_completed AS "profileCompleted",last_signed_in AS "lastSignedIn" FROM users ORDER BY last_signed_in DESC LIMIT 100`;
+}
+
+export async function updateInstitutionRole(actorId: number, userId: number, role: InstitutionRole) {
+  if (actorId === userId) throw new Error("You cannot change your own institution role.");
+  const rows = await getSupabaseSql()`UPDATE users SET institution_role=${role} WHERE id=${userId} RETURNING id,institution_role AS "institutionRole"`;
+  if (!rows[0]) throw new Error("User not found.");
+  await writeAuditLog(actorId, "user.institution_role_updated", "user", String(userId), { role });
   return rows[0];
 }
