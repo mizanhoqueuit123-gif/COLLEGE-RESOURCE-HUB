@@ -22,6 +22,13 @@
       "when": 1787632200000,
       "tag": "0002_manual_resource_subject",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1787649002038,
+      "tag": "0003_sticky_venus",
+      "breakpoints": true
     }
   ]
 }

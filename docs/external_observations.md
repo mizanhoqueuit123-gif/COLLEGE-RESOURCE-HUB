@@ -129,3 +129,7 @@ The deletion confirmation dialog for the temporary verification announcement was
 After confirmation, the super-admin dashboard refreshed to zero published announcements and an empty management list, confirming the temporary verification notice was removed from administrative management.
 
 The final live homepage check contained no temporary announcement and returned to `No new announcements at this time.` with its notice-specific secondary guidance. The confirmed test content was therefore fully removed after proving create, publish, edit, homepage synchronization, and deletion.
+
+## Team RBAC
+
+On 2026-08-25, the authenticated Super Admin dashboard was inspected after the Local Admin and Contributor role migration. The new **Team management** module visibly provides Name, Email, temporary-password, and role fields, with Local Admin and Contributor choices. It explains that both team roles may submit resources but cannot access review, removal, announcement, or settings management. No persistent team account was created during UI inspection. Isolated database fixtures and authorization tests confirmed that locally created team accounts authenticate using a salted password hash, retain only the general application user role, and are denied management, approval, removal, team administration, announcements, and generic application-admin operations.

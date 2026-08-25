@@ -11,7 +11,7 @@ const scrypt = promisify(scryptCallback);
 const passwordInput = z.string().min(14).max(160);
 const emailInput = z.string().trim().email().max(320).transform(value => value.toLowerCase());
 
-async function hashPassword(password: string, salt = randomBytes(16).toString("hex")) {
+export async function hashLocalPassword(password: string, salt = randomBytes(16).toString("hex")) {
   const derived = await scrypt(password, salt, 64) as Buffer;
   return `scrypt$${salt}$${derived.toString("hex")}`;
 }
@@ -29,7 +29,7 @@ export async function bootstrapGeneratedLocalAdmin() {
   const existing = await getLocalLoginUser(email);
   if (existing) return { created: false, email };
   const password = `UIT-${randomBytes(18).toString("base64url")}-Admin`;
-  const user = await createLocalAdminUser({ openId: `local_${createHash("sha256").update(email).digest("hex").slice(0, 48)}`, email, name: "UIT Resource Hub Administrator", passwordHash: await hashPassword(password) });
+  const user = await createLocalAdminUser({ openId: `local_${createHash("sha256").update(email).digest("hex").slice(0, 48)}`, email, name: "UIT Resource Hub Administrator", passwordHash: await hashLocalPassword(password) });
   return { created: true, email, password, userId: user.id };
 }
 
@@ -47,4 +47,4 @@ export function registerLocalAuthRoutes(app: import("express").Express) {
   });
 }
 
-export const localAuthForTest = { hashPassword, verifyPassword };
+export const localAuthForTest = { hashPassword: hashLocalPassword, verifyPassword };

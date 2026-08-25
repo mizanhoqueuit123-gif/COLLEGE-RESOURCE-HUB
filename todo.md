@@ -118,3 +118,8 @@
 - [x] Verify the live admin-to-homepage announcement lifecycle with isolated test content and regression coverage.
 - [x] Replace the reused resource empty component in the homepage announcement section so no resource-specific fallback sentence appears there.
 - [x] Create, publish, edit, and delete an isolated announcement through the super-admin dashboard; confirm its appearance and removal on the live homepage without retaining test content.
+- [x] Audit the existing local login, user table, institution-role enum, and capability checks for team RBAC extension points.
+- [x] Add Super Admin team-member creation with a Local Admin or Contributor role and secure local-account onboarding.
+- [x] Enforce role boundaries so Local Admins and Contributors can submit resources but cannot approve, remove others’ resources, or manage settings/announcements.
+- [x] Add a Super Admin Team management dashboard module for adding members, changing allowed roles, and reviewing account status.
+- [x] Add RBAC regression coverage and verify isolated Local Admin/Contributor workflows without altering user accounts or content.

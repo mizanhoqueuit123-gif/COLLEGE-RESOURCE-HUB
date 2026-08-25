@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import type { InstitutionRole } from "../drizzle/schema";
 
 export const capabilities = {
-  resourceReview: ["moderator", "super_admin"],
+  resourceReview: ["super_admin"],
   resourceRemoval: ["super_admin"],
   taxonomyManage: ["super_admin"],
   userManage: ["super_admin"],

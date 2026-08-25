@@ -71,6 +71,8 @@ describe("Supabase server credentials", () => {
       'announcements_created_by_users_id_fk','audit_logs_actor_id_users_id_fk','bookmarks_user_id_users_id_fk','bookmarks_resource_id_resources_id_fk','reports_resource_id_resources_id_fk','reports_reported_by_users_id_fk','reports_resolved_by_users_id_fk','resource_events_resource_id_resources_id_fk','resource_events_user_id_users_id_fk','resource_tags_resource_id_resources_id_fk','resource_tags_tag_id_tags_id_fk','resources_subject_id_subjects_id_fk','resources_branch_id_branches_id_fk','resources_study_year_id_study_years_id_fk','resources_semester_id_semesters_id_fk','resources_resource_type_id_resource_types_id_fk','resources_uploaded_by_users_id_fk','resources_reviewed_by_users_id_fk','settings_updated_by_users_id_fk','subjects_branch_id_branches_id_fk','subjects_study_year_id_study_years_id_fk','subjects_semester_id_semesters_id_fk','user_permissions_user_id_users_id_fk','user_permissions_permission_id_permissions_id_fk','user_permissions_granted_by_users_id_fk',
     ];
     expect(enums.map(item => item.typname).sort()).toEqual(['institution_role','report_status','resource_event_type','resource_status','resource_visibility','user_role']);
+    const institutionRoles = await sql<Array<{ role: string }>>`SELECT unnest(enum_range(NULL::institution_role))::text AS role`;
+    expect(institutionRoles.map(item => item.role)).toEqual(['student','moderator','local_admin','contributor','super_admin']);
     expect(new Set(primaryKeys.map(item => item.table_name))).toHaveLength(17);
     expect(expectedForeignKeys.filter(name => !foreignKeys.some(item => item.constraint_name === name))).toEqual([]);
     expect(expectedIndexes.filter(name => !indexes.some(item => item.indexname === name))).toEqual([]);

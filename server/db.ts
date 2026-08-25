@@ -263,6 +263,37 @@ export async function listManagedUsers() {
   return getSupabaseSql()`SELECT id,name,email,institution_role AS "institutionRole",profile_completed AS "profileCompleted",last_signed_in AS "lastSignedIn" FROM users ORDER BY last_signed_in DESC LIMIT 100`;
 }
 
+type TeamMemberRole = "local_admin" | "contributor";
+type TeamMember = { id: number; name: string | null; email: string | null; institutionRole: TeamMemberRole; createdAt: Date; lastSignedIn: Date };
+
+export async function listTeamMembers() {
+  return getSupabaseSql()<TeamMember[]>`SELECT id,name,email,institution_role AS "institutionRole",created_at AS "createdAt",last_signed_in AS "lastSignedIn" FROM users WHERE login_method='local' AND institution_role IN ('local_admin','contributor') ORDER BY created_at DESC LIMIT 100`;
+}
+
+export async function createLocalTeamMember(actorId: number, input: { name: string; email: string; passwordHash: string; role: TeamMemberRole }) {
+  const email = input.email.trim().toLowerCase();
+  const existing = await getSupabaseSql()<Array<{ id: number }>>`SELECT id FROM users WHERE LOWER(email)=LOWER(${email}) LIMIT 1`;
+  if (existing[0]) throw new Error("A user with this email already exists.");
+  const role = "user";
+  const rows = await getSupabaseSql()<TeamMember[]>`INSERT INTO users (open_id,name,email,login_method,password_hash,role,institution_role,last_signed_in,profile_completed)
+    VALUES (${`local_${nanoid(36)}`},${input.name},${email},'local',${input.passwordHash},${role},${input.role},NOW(),true)
+    RETURNING id,name,email,institution_role AS "institutionRole",created_at AS "createdAt",last_signed_in AS "lastSignedIn"`;
+  const member = rows[0];
+  if (!member) throw new Error("Team member could not be created.");
+  await writeAuditLog(actorId, "team_member.created", "user", String(member.id), { role: input.role });
+  return member;
+}
+
+export async function updateTeamMemberRole(actorId: number, userId: number, role: TeamMemberRole) {
+  if (actorId === userId) throw new Error("You cannot change your own team role.");
+  const appRole = "user";
+  const rows = await getSupabaseSql()<TeamMember[]>`UPDATE users SET role=${appRole},institution_role=${role} WHERE id=${userId} AND login_method='local' AND institution_role IN ('local_admin','contributor') RETURNING id,name,email,institution_role AS "institutionRole",created_at AS "createdAt",last_signed_in AS "lastSignedIn"`;
+  const member = rows[0];
+  if (!member) throw new Error("Team member not found.");
+  await writeAuditLog(actorId, "team_member.role_updated", "user", String(userId), { role });
+  return member;
+}
+
 export async function updateInstitutionRole(actorId: number, userId: number, role: InstitutionRole) {
   if (actorId === userId) throw new Error("You cannot change your own institution role.");
   const rows = await getSupabaseSql()`UPDATE users SET institution_role=${role} WHERE id=${userId} RETURNING id,institution_role AS "institutionRole"`;

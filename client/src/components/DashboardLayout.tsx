@@ -47,7 +47,7 @@ export default function DashboardLayout({
     return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
   });
   const { loading, user } = useAuth();
-  const [localEmail, setLocalEmail] = useState("admin@uit-resource-hub.local");
+  const [localEmail, setLocalEmail] = useState("");
   const [localPassword, setLocalPassword] = useState("");
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
   const [isLocalSigningIn, setIsLocalSigningIn] = useState(false);
@@ -93,13 +93,13 @@ export default function DashboardLayout({
             Sign in
           </Button>
           <details className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-left">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Use local administrator fallback</summary>
-            <p className="mt-2 text-xs leading-5 text-slate-500">For the first administrator account only, use the securely generated local credentials. This fallback is rate limited and creates the same protected application session.</p>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Use a local team account</summary>
+            <p className="mt-2 text-xs leading-5 text-slate-500">Use the secure local credentials supplied by the Super Admin. Local Admins and Contributors can submit resources, while publication and platform management remain restricted.</p>
             <form onSubmit={signInLocally} className="mt-3 space-y-3">
               <label className="block text-xs font-semibold text-slate-600">Email<input type="email" autoComplete="username" value={localEmail} onChange={event => setLocalEmail(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" required /></label>
               <label className="block text-xs font-semibold text-slate-600">Password<input type="password" autoComplete="current-password" value={localPassword} onChange={event => setLocalPassword(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" required /></label>
               {localAuthError ? <p role="alert" className="text-xs font-medium text-red-600">{localAuthError}</p> : null}
-              <Button type="submit" disabled={isLocalSigningIn || localPassword.length < 14} className="w-full bg-[#0b4eb3] hover:bg-[#062b6f]">{isLocalSigningIn ? "Signing in…" : "Sign in as administrator"}</Button>
+              <Button type="submit" disabled={isLocalSigningIn || localPassword.length < 14} className="w-full bg-[#0b4eb3] hover:bg-[#062b6f]">{isLocalSigningIn ? "Signing in…" : "Sign in with local account"}</Button>
             </form>
           </details>
         </div>

@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listAnnouncementsForManagement, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, removeAnnouncement, removeResource, resolveReport, reviewResource, updateAnnouncement, updateFooterDisclaimer, updateInstitutionRole } from "../db";
+import { createAnnouncement, createBranch, createLocalTeamMember, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listAnnouncementsForManagement, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, listTeamMembers, publishAnnouncement, removeAnnouncement, removeResource, resolveReport, reviewResource, updateAnnouncement, updateFooterDisclaimer, updateInstitutionRole, updateTeamMemberRole } from "../db";
+import { hashLocalPassword } from "../localAuth";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getSupabaseAdmin } from "../supabase";
@@ -69,7 +70,13 @@ export const managementRouter = router({
   reports: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return listReportsForManagement(); }),
   resolveReport: protectedProcedure.input(z.object({ reportId: z.number().int().positive(), status: z.enum(["resolved", "dismissed"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return resolveReport(ctx.user.id, input.reportId, input.status); }),
   users: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "userManage"); return listManagedUsers(); }),
-  updateInstitutionRole: protectedProcedure.input(z.object({ userId: z.number().int().positive(), role: z.enum(["student", "moderator", "super_admin"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "userManage"); return updateInstitutionRole(ctx.user.id, input.userId, input.role); }),
+  teamMembers: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "userManage"); return listTeamMembers(); }),
+  createTeamMember: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(320).transform(value => value.toLowerCase()), password: z.string().min(14).max(160), role: z.enum(["local_admin", "contributor"]) })).mutation(async ({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "userManage");
+    return createLocalTeamMember(ctx.user.id, { ...input, passwordHash: await hashLocalPassword(input.password) });
+  }),
+  updateTeamMemberRole: protectedProcedure.input(z.object({ userId: z.number().int().positive(), role: z.enum(["local_admin", "contributor"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "userManage"); return updateTeamMemberRole(ctx.user.id, input.userId, input.role); }),
+  updateInstitutionRole: protectedProcedure.input(z.object({ userId: z.number().int().positive(), role: z.enum(["student", "moderator", "local_admin", "contributor", "super_admin"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "userManage"); return updateInstitutionRole(ctx.user.id, input.userId, input.role); }),
   updateFooterDisclaimer: protectedProcedure.input(z.object({ value: z.string().trim().min(30).max(1000) })).mutation(async ({ input, ctx }) => {
     assertCapability(ctx.user.institutionRole, "settingsManage");
     await updateFooterDisclaimer(ctx.user.id, input.value);

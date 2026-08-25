@@ -1,7 +1,7 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 
 export const userRoleEnum = pgEnum("user_role", ["user", "admin"]);
-export const institutionRoleEnum = pgEnum("institution_role", ["student", "moderator", "super_admin"]);
+export const institutionRoleEnum = pgEnum("institution_role", ["student", "moderator", "local_admin", "contributor", "super_admin"]);
 export const resourceStatusEnum = pgEnum("resource_status", ["pending", "approved", "rejected", "archived", "deleted"]);
 export const resourceVisibilityEnum = pgEnum("resource_visibility", ["public", "restricted", "private"]);
 export const resourceEventTypeEnum = pgEnum("resource_event_type", ["view", "download"]);
@@ -55,4 +55,4 @@ export const settings = pgTable("settings", { key: varchar("key", { length: 120 
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
-export type InstitutionRole = "student" | "moderator" | "super_admin";
+export type InstitutionRole = "student" | "moderator" | "local_admin" | "contributor" | "super_admin";
