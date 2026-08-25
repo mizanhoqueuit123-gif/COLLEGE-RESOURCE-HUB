@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, removeResource, resolveReport, reviewResource, updateFooterDisclaimer, updateInstitutionRole } from "../db";
+import { createAnnouncement, createBranch, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listAnnouncementsForManagement, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, publishAnnouncement, removeAnnouncement, removeResource, resolveReport, reviewResource, updateAnnouncement, updateFooterDisclaimer, updateInstitutionRole } from "../db";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getSupabaseAdmin } from "../supabase";
@@ -48,12 +48,23 @@ export const managementRouter = router({
   }),
   publishAnnouncement: protectedProcedure.input(z.object({ id: z.number().int().positive(), isPublished: z.boolean() })).mutation(async ({ input, ctx }) => {
     assertCapability(ctx.user.institutionRole, "announcementManage");
-    await publishAnnouncement(ctx.user.id, input.id, input.isPublished);
-    return { success: true };
+    return publishAnnouncement(ctx.user.id, input.id, input.isPublished);
+  }),
+  announcements: protectedProcedure.query(({ ctx }) => {
+    assertCapability(ctx.user.institutionRole, "announcementManage");
+    return listAnnouncementsForManagement();
   }),
   createAnnouncement: protectedProcedure.input(z.object({ title: z.string().trim().min(4).max(220), summary: z.string().trim().min(8).max(600), body: z.string().trim().min(8).max(10000), isPublished: z.boolean() })).mutation(({ ctx, input }) => {
     assertCapability(ctx.user.institutionRole, "announcementManage");
     return createAnnouncement(ctx.user.id, input);
+  }),
+  updateAnnouncement: protectedProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().trim().min(4).max(220), summary: z.string().trim().min(8).max(600), body: z.string().trim().min(8).max(10000), isPublished: z.boolean() })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "announcementManage");
+    return updateAnnouncement(ctx.user.id, input.id, input);
+  }),
+  removeAnnouncement: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ ctx, input }) => {
+    assertCapability(ctx.user.institutionRole, "announcementManage");
+    return removeAnnouncement(ctx.user.id, input.id);
   }),
   reports: protectedProcedure.query(({ ctx }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return listReportsForManagement(); }),
   resolveReport: protectedProcedure.input(z.object({ reportId: z.number().int().positive(), status: z.enum(["resolved", "dismissed"]) })).mutation(({ ctx, input }) => { assertCapability(ctx.user.institutionRole, "reportManage"); return resolveReport(ctx.user.id, input.reportId, input.status); }),

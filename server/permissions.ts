@@ -6,7 +6,7 @@ export const capabilities = {
   resourceRemoval: ["super_admin"],
   taxonomyManage: ["super_admin"],
   userManage: ["super_admin"],
-  announcementManage: ["moderator", "super_admin"],
+  announcementManage: ["super_admin"],
   reportManage: ["moderator", "super_admin"],
   analyticsRead: ["moderator", "super_admin"],
   settingsManage: ["super_admin"],

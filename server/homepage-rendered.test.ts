@@ -51,5 +51,7 @@ describe("rendered scalable homepage", () => {
     expect(markup.match(/data-recent-card/g)).toHaveLength(4);
     expect(markup).not.toContain("Popular resources");
     expect(markup).not.toContain("Important questions");
+    expect(markup).toContain("No new announcements at this time.");
+    expect(markup).not.toContain("Newly approved resources will appear here automatically.");
   });
 });

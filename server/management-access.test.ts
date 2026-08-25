@@ -37,5 +37,7 @@ describe("management authorization", () => {
     const caller = appRouter.createCaller(moderatorContext());
     await expect(caller.management.removeResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.approvedResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.announcements()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.createAnnouncement({ title: "Test announcement", summary: "A sufficiently descriptive test announcement.", body: "A sufficiently descriptive test announcement.", isPublished: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

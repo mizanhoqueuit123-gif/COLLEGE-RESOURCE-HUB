@@ -105,3 +105,27 @@ The former public URL for the removed approved fixture then resolved to the appl
 On 2026-08-25, the live public catalogue rendered the real approved AEIE Notes resource with `Uploaded on: Aug 25, 2026, 6:00 AM`. The label is formatted in the browser’s local time from the database-derived `createdAt` value returned by the public resource query.
 
 The authenticated super-admin dashboard rendered the same approved resource with the identical visible `Uploaded on: Aug 25, 2026, 6:00 AM` label in its Approved resources management card. Pending-resource and Recent uploads cards use the same shared formatter against their existing database `createdAt` values.
+
+## Announcement management
+
+On 2026-08-25, the authenticated super-admin dashboard displayed the new **Announcement management** module. It includes Title and Description fields, a `Publish on the homepage now` control, draft/published status handling, and actions for editing, publishing/unpublishing, and deleting announcements. No persistent user announcement was created during interface inspection.
+
+The live homepage’s Latest announcements section was also verified with no published notices present. It now displays `No new announcements at this time.` and notice-specific guidance, with no resource-specific `Newly approved resources will appear here automatically.` fallback text.
+
+With user confirmation on 2026-08-25, the live workflow verification began from the authenticated super-admin dashboard with zero announcements published and an empty management list. The temporary verification notice will be removed after the create, publish, edit, and homepage checks.
+
+The confirmed workflow created `Temporary announcement verification` with its short temporary description and publication enabled. The super-admin management card refreshed to show one Published announcement with Edit, Unpublish, and Delete actions.
+
+The live homepage then rendered the same temporary title and description in its Latest announcements section, confirming published dashboard notices are returned by the public homepage query.
+
+The temporary notice was edited in the super-admin form. The dashboard displayed an `Announcement updated.` confirmation and the management card refreshed with the revised description while retaining Published status.
+
+The live homepage then refreshed with the revised temporary description, confirming that an edit to a published announcement also propagates through the public homepage query.
+
+Before cleanup, the super-admin dashboard still showed exactly one published temporary verification announcement with its Edit, Unpublish, and Delete controls available.
+
+The deletion confirmation dialog for the temporary verification announcement was opened and its `Delete announcement` action was confirmed under the user-approved cleanup workflow; the dashboard refresh is being checked to confirm removal.
+
+After confirmation, the super-admin dashboard refreshed to zero published announcements and an empty management list, confirming the temporary verification notice was removed from administrative management.
+
+The final live homepage check contained no temporary announcement and returned to `No new announcements at this time.` with its notice-specific secondary guidance. The confirmed test content was therefore fully removed after proving create, publish, edit, homepage synchronization, and deletion.

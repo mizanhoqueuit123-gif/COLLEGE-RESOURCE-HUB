@@ -111,3 +111,10 @@
 - [x] Inspect public catalogue and super-admin resource data contracts for the database-created upload timestamp.
 - [x] Display a user-friendly database-backed upload date and time on public catalogue cards and super-admin pending/approved resource cards.
 - [x] Add timestamp rendering coverage and verify the live public and admin interfaces.
+- [x] Inspect the existing announcement schema, homepage query/rendering, and super-admin management patterns.
+- [x] Add super-admin announcement creation, editing, publish-state control, and deletion with validation and audit coverage.
+- [x] Add an Announcement Management dashboard module for writing, updating, publishing, and removing notices.
+- [x] Ensure only published announcements appear on the homepage and correct its empty-state message to “No new announcements at this time.”
+- [x] Verify the live admin-to-homepage announcement lifecycle with isolated test content and regression coverage.
+- [x] Replace the reused resource empty component in the homepage announcement section so no resource-specific fallback sentence appears there.
+- [x] Create, publish, edit, and delete an isolated announcement through the super-admin dashboard; confirm its appearance and removal on the live homepage without retaining test content.
