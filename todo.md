@@ -139,3 +139,8 @@
 - [x] Add regular-user profile actions for Your Profile, My Uploads, and Logout without exposing the administration route.
 - [x] Route Upload Notes entry points to a focused authenticated student/contributor submission experience rather than the administration workspace.
 - [x] Add regression coverage and responsive live verification for role-aware profile navigation and the submission flow.
+- [x] Audit the current Profile, My Uploads, and Admin Dashboard popup destinations and available user-scoped data.
+- [x] Build a dedicated authenticated Profile view with account details and personal resource statistics.
+- [x] Build a dedicated authenticated My Uploads view showing only the current user’s submissions and approval statuses.
+- [x] Keep platform-wide management exclusively on the Super Admin Dashboard and route the popup options to three distinct views.
+- [x] Add route and authorization regression coverage plus live verification for the separated account views.

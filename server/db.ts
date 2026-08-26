@@ -112,6 +112,9 @@ export async function getStudentDashboard(userId: number) {
   const recentUploads = await sql`SELECT id,title,slug,status,file_name AS "fileName",file_key LIKE 'external:%' AS "isExternal",created_at AS "createdAt" FROM resources WHERE uploaded_by=${userId} ORDER BY created_at DESC LIMIT 5`;
   return { bookmarks: asInt(bookmarks[0]?.count), uploads: asInt(uploads[0]?.count), downloads: asInt(downloads[0]?.count), openReports: asInt(reports[0]?.count), recentUploads };
 }
+export async function getMyUploads(userId: number) {
+  return getSupabaseSql()`SELECT r.id,r.title,r.slug,r.status,r.rejection_reason AS "rejectionReason",r.file_name AS "fileName",r.file_key LIKE 'external:%' AS "isExternal",r.created_at AS "createdAt",r.subject_name AS "subjectName",b.code AS "branchCode",se.label AS "semesterLabel",rt.name AS "resourceTypeName" FROM resources r JOIN branches b ON b.id=r.branch_id JOIN semesters se ON se.id=r.semester_id JOIN resource_types rt ON rt.id=r.resource_type_id WHERE r.uploaded_by=${userId} ORDER BY r.created_at DESC`;
+}
 
 export async function getAdminDashboard() {
   const sql = getSupabaseSql();

@@ -9,6 +9,8 @@ import Dashboard from "./pages/Dashboard";
 import { SubmissionExperience } from "./pages/Dashboard";
 import ResourceDetail from "./pages/ResourceDetail";
 import Resources from "./pages/Resources";
+import Profile from "./pages/Profile";
+import MyUploads from "./pages/MyUploads";
 
 function SubmitPage() { return <SubmissionExperience />; }
 
@@ -19,6 +21,8 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/dashboard"} component={Dashboard} />
       <Route path={"/submit"} component={SubmitPage} />
+      <Route path={"/profile"} component={Profile} />
+      <Route path={"/my-uploads"} component={MyUploads} />
       <Route path={"/resources"} component={Resources} />
       <Route path={"/resource/:slug"} component={ResourceDetail} />
       <Route path={"/404"} component={NotFound} />

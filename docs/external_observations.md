@@ -149,3 +149,11 @@ The settled public homepage shows a prominent `Upload Notes` button in the deskt
 On 2026-08-26, the authenticated Super Admin homepage menu was verified after the navigation update. The new animated, translucent glass-style account card showed the account identity, generic `Your Profile`, `My Uploads`, and `Logout` actions, plus `Admin Dashboard` only for the authenticated Super Admin session. The conditional menu implementation and regression coverage ensure regular student/contributor sessions receive only the generic actions and cannot receive the administrative menu entry.
 
 The public header, mobile drawer, catalogue header, and footer `Upload Notes` links now target `/submit`. The authenticated `/submit` route was inspected live: it renders a focused `Contribution workspace` with the secure upload form, pending-review explanation, and no Super Admin management modules. Its sidebar contains only `Submit notes` and `Resource catalogue`, confirming that even a Super Admin using the contribution entry point is not redirected into administrative controls.
+
+## Separate account destinations
+
+On 2026-08-26, the authenticated `/profile` route was verified as a dedicated page rather than an anchor within the management dashboard. It displayed the account name, email, role/access, roll-number/sign-in details, privacy guidance, and live personal totals for uploads, bookmarks, downloads, and open reports. Its navigation contains user-focused Profile, My uploads, Submit notes, and catalogue entries, without the Super Admin management destination.
+
+The authenticated `/my-uploads` route was then verified separately. It presents a dedicated personal submission-history page, queried through the current user’s protected upload scope, with an explicit resource count, a status-capable list, and a focused empty state when the account has no submissions. It contains no platform-wide review, settings, or approval controls.
+
+The authenticated Super Admin `/dashboard` route was also verified as a distinct management workspace. Its navigation exposes the `Admin dashboard` destination only in this authorized session, and its content includes the global download setting, team and announcement management, pending-resource approvals, and published-resource removal—controls absent from the Profile and My Uploads views.

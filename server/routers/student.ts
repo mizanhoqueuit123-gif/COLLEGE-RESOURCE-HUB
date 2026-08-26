@@ -1,4 +1,4 @@
-import { createResourceReport, getAcademicTaxonomy, getOwnedResourcePreview, getSignedResourceDownload, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
+import { createResourceReport, getAcademicTaxonomy, getMyUploads, getOwnedResourcePreview, getSignedResourceDownload, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { createPendingResourceUploadSlot } from "../resourceStorage";
 import { z } from "zod";
@@ -12,6 +12,7 @@ const resourceSubmissionInput = z.object({ title: z.string().trim().min(4).max(2
 
 export const studentRouter = router({
   dashboard: protectedProcedure.query(({ ctx }) => getStudentDashboard(ctx.user.id)),
+  myUploads: protectedProcedure.query(({ ctx }) => getMyUploads(ctx.user.id)),
   taxonomy: protectedProcedure.query(() => getAcademicTaxonomy()),
   updateProfile: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), rollNumber: z.string().trim().max(64).optional(), branchId: z.number().int().positive().optional(), studyYearId: z.number().int().positive().optional() })).mutation(({ ctx, input }) => updateStudentProfile(ctx.user.id, input)),
   bookmarks: protectedProcedure.query(({ ctx }) => getStudentBookmarks(ctx.user.id)),
