@@ -1,4 +1,4 @@
-import { createResourceReport, getAcademicTaxonomy, getMyUploads, getOwnedResourcePreview, getSignedResourceDownload, getSignedResourceView, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
+import { createMaterialRequest, createResourceReport, getAcademicTaxonomy, getMyUploads, getOwnedResourcePreview, getSignedResourceDownload, getSignedResourceView, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { createPendingResourceUploadSlot } from "../resourceStorage";
 import { z } from "zod";
@@ -20,6 +20,7 @@ export const studentRouter = router({
   submitResource: protectedProcedure.input(resourceSubmissionInput).mutation(({ ctx, input }) => submitResource(ctx.user.id, input)),
   previewUpload: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getOwnedResourcePreview(ctx.user.id, input.resourceId)),
   reportResource: protectedProcedure.input(z.object({ resourceId: z.number().int().positive(), reason: z.enum(["incorrect", "corrupted", "duplicate", "copyright", "other"]), details: z.string().trim().max(2000).optional() })).mutation(({ ctx, input }) => createResourceReport(ctx.user.id, input.resourceId, input.reason, input.details)),
+  requestMaterial: protectedProcedure.input(z.object({ title: z.string().trim().min(4).max(220), subjectName: z.string().trim().min(2).max(200), branchId: z.number().int().positive().optional(), studyYearId: z.number().int().positive().optional(), semesterId: z.number().int().positive().optional(), details: z.string().trim().max(2000).optional() })).mutation(({ ctx, input }) => createMaterialRequest(ctx.user.id, input)),
   signedDownload: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getSignedResourceDownload(ctx.user.id, input.resourceId)),
   signedView: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getSignedResourceView(ctx.user.id, input.resourceId)),
 });

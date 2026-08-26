@@ -192,3 +192,8 @@
 - [x] Add secure in-browser PDF viewing through the existing signed-resource access workflow.
 - [x] Complete dark-mode coverage for public/protected containers, cards, dialogs, dropdowns, text, and resource controls.
 - [x] Add Saved Materials navigation, regression coverage, and desktop/mobile verification for the student feature set.
+- [x] Audit catalogue state/query behavior, existing resource tags, command primitives, material-request schema, and remaining dark-mode gaps.
+- [x] Add database-backed resource-tag presentation and validated student material requests with protected procedures.
+- [x] Add 300 ms debounced catalogue search and efficient incremental loading with a 12-item page boundary.
+- [x] Build a global Ctrl/Cmd+K command search and accessible missing-material request modal.
+- [x] Complete dark-mode surface coverage and verify new performance and UX flows across desktop and mobile.

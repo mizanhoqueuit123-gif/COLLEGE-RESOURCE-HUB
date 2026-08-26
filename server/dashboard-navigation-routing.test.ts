@@ -16,7 +16,7 @@ describe("dashboard-to-public navigation", () => {
 
   it("preserves a safe protected return route when the public catalogue is opened from a dashboard view", () => {
     expect(resources).toContain("const requestedReturnTo = filterParams.get(\"returnTo\")");
-    expect(resources).toContain('["/profile", "/my-uploads", "/submit", "/dashboard"].includes(requestedReturnTo)');
+    expect(resources).toContain('["/profile", "/my-uploads", "/submit", "/dashboard", "/saved-materials"].includes(requestedReturnTo)');
     expect(resources).toContain('next.set("returnTo", returnTo)');
     expect(resources).toContain('href={returnTo || "/"}');
     expect(resources).toContain('returnTo ? "Back to workspace" : "Hub"');

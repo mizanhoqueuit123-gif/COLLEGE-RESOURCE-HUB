@@ -36,6 +36,13 @@
       "when": 1787766011536,
       "tag": "0004_boring_living_lightning",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1787767136784,
+      "tag": "0005_nostalgic_mercury",
+      "breakpoints": true
     }
   ]
 }

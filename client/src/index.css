@@ -227,6 +227,8 @@ html.dark body { background-color: #111827; background-image: radial-gradient(ci
   .dark [class*="text-slate-9"], .dark [class*="text-slate-8"], .dark [class*="text-\[\#062b6f\]"] { color: #f9fafb !important; }
   .dark [class*="text-slate-7"], .dark [class*="text-slate-6"], .dark [class*="text-slate-5"], .dark [class*="text-slate-4"] { color: #d1d5db !important; }
   .dark [data-slot="dialog-content"], .dark [data-slot="dropdown-menu-content"], .dark [data-slot="dropdown-menu-sub-content"] { background-color: #1f2937; color: #f9fafb; border-color: #374151; }
+  .dark input:not([type="checkbox"]):not([type="radio"]), .dark select, .dark textarea { border-color: #374151; background-color: #111827; color: #f9fafb; }
+  .dark [data-slot="command"], .dark [data-slot="command-input-wrapper"] { background-color: #1f2937; color: #f9fafb; border-color: #374151; }
   .dark .site-shell main > section:not(.blueprint-hero) h2, .dark .site-shell .text-slate-900, .dark .site-shell .text-slate-800, .dark .site-shell .text-\[\#062b6f\], .dark .site-shell h1 { color: #f8fafc !important; }
   .dark .catalogue-shell .blueprint-kicker, .dark .site-shell .blueprint-kicker { color: #a5b4fc; }
   .dark .site-shell .text-slate-700, .dark .site-shell .text-slate-600, .dark .site-shell .text-slate-500, .dark .site-shell .text-slate-400 { color: #cbd5e1; }
