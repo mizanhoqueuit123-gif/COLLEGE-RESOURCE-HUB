@@ -144,3 +144,7 @@
 - [x] Build a dedicated authenticated My Uploads view showing only the current user’s submissions and approval statuses.
 - [x] Keep platform-wide management exclusively on the Super Admin Dashboard and route the popup options to three distinct views.
 - [x] Add route and authorization regression coverage plus live verification for the separated account views.
+- [x] Audit protected sidebar links, browser history, and public-catalogue return paths across account and submission pages.
+- [x] Ensure Resource Catalogue opens as a clean public route and add a prominent protected-layout return control for the public site.
+- [x] Preserve intuitive browser back/forward behavior between Profile, My Uploads, Submit Notes, Admin Dashboard, and catalogue routes.
+- [x] Add route-history regression coverage and live verification for the dashboard navigation flow.

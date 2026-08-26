@@ -21,9 +21,9 @@ import {
 } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { BookOpen, FolderOpen, LayoutDashboard, LogOut, PanelLeft, Upload, UserRound, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, FolderOpen, Home, LayoutDashboard, LogOut, PanelLeft, Upload, UserRound, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 import { getCsrfHeaders } from "@/lib/csrf";
@@ -140,13 +140,13 @@ function DashboardLayoutContent({
   hideAdminNavigation,
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const menuItems = getMenuItems(!hideAdminNavigation && user?.institutionRole === "super_admin");
-  const activeMenuItem = menuItems.find(item => item.path === location);
+  const activeMenuItem = menuItems.find(item => item.path === location.split("?")[0]);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -193,7 +193,7 @@ function DashboardLayoutContent({
           className="border-r-0"
           disableTransition={isResizing}
         >
-          <SidebarHeader className="h-16 justify-center">
+          <SidebarHeader className="gap-2 px-2 py-2">
             <div className="flex items-center gap-3 px-2 transition-all w-full">
               <button
                 onClick={toggleSidebar}
@@ -210,6 +210,7 @@ function DashboardLayoutContent({
                 </div>
               ) : null}
             </div>
+            <Link href="/" className="flex h-9 items-center gap-2 rounded-lg bg-blue-50 px-2.5 text-xs font-semibold text-[#062b6f] transition hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0" aria-label="Back to public home"><ArrowLeft size={15} /><span className="group-data-[collapsible=icon]:hidden">Back to public hub</span></Link>
           </SidebarHeader>
 
           <SidebarContent className="gap-0">
@@ -219,15 +220,17 @@ function DashboardLayoutContent({
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
+                      asChild
                       isActive={isActive}
-                      onClick={() => setLocation(item.path)}
                       tooltip={item.label}
                       className={`h-10 transition-all font-normal`}
                     >
-                      <item.icon
-                        className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
-                      />
-                      <span>{item.label}</span>
+                      <Link href={item.path === "/resources" ? `/resources?returnTo=${encodeURIComponent(location.split("?")[0])}` : item.path}>
+                        <item.icon
+                          className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
+                        />
+                        <span>{item.label}</span>
+                      </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
@@ -289,6 +292,7 @@ function DashboardLayoutContent({
                 </div>
               </div>
             </div>
+            <Link href="/" aria-label="Back to public home" className="ml-auto grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-[#062b6f] transition hover:bg-blue-100"><Home size={17} /></Link>
           </div>
         )}
         <main className="flex-1 p-4">{children}</main>

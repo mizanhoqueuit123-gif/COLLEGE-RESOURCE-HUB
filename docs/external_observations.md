@@ -157,3 +157,9 @@ On 2026-08-26, the authenticated `/profile` route was verified as a dedicated pa
 The authenticated `/my-uploads` route was then verified separately. It presents a dedicated personal submission-history page, queried through the current user’s protected upload scope, with an explicit resource count, a status-capable list, and a focused empty state when the account has no submissions. It contains no platform-wide review, settings, or approval controls.
 
 The authenticated Super Admin `/dashboard` route was also verified as a distinct management workspace. Its navigation exposes the `Admin dashboard` destination only in this authorized session, and its content includes the global download setting, team and announcement management, pending-resource approvals, and published-resource removal—controls absent from the Profile and My Uploads views.
+
+## Dashboard-to-catalogue navigation
+
+On 2026-08-26, the authenticated Profile sidebar was verified to expose a prominent `Back to public hub` link plus a native `Resource catalogue` link. Selecting the catalogue left the protected dashboard frame and opened the standalone public route at `/resources?returnTo=%2Fprofile`. The catalogue header rendered `Back to workspace`, which targets the originating protected Profile page rather than the homepage.
+
+The catalogue return breadcrumb was exercised successfully and returned directly to `/profile`. Browser history was then invoked from Profile and returned to `/resources?returnTo=%2Fprofile`, where the `Back to workspace` breadcrumb remained available. This confirms the protected-to-public transition is recorded as a normal route-history entry rather than replacing the workflow with the root homepage.

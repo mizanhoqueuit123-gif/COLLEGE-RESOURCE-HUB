@@ -15,6 +15,8 @@ export default function Resources() {
     return () => window.removeEventListener("popstate", syncFromBrowserHistory);
   }, []);
   const initialQuery = filterParams.get("q") || "";
+  const requestedReturnTo = filterParams.get("returnTo");
+  const returnTo = requestedReturnTo && ["/profile", "/my-uploads", "/submit", "/dashboard"].includes(requestedReturnTo) ? requestedReturnTo : null;
   const branchSlug = filterParams.get("branch") || undefined;
   const yearParam = Number(filterParams.get("year"));
   const studyYearId = Number.isInteger(yearParam) && yearParam > 0 ? yearParam : undefined;
@@ -38,13 +40,14 @@ export default function Resources() {
   };
   const clearFilters = () => {
     const next = new URLSearchParams(initialQuery ? `q=${encodeURIComponent(initialQuery)}` : "");
+    if (returnTo) next.set("returnTo", returnTo);
     setFilterParams(next);
     setLocation(`/resources${next.size ? `?${next.toString()}` : ""}`);
   };
   const search = (event: FormEvent) => { event.preventDefault(); updateFilter("q", query.trim()); };
   return (
     <div className="min-h-screen bg-[#f6f8fc] text-slate-900">
-      <header className="border-b border-blue-100 bg-[#062b6f] text-white"><div className="container flex min-h-16 items-center justify-between gap-4"><nav aria-label="Breadcrumb" className="flex items-center gap-3"><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={16} /> Hub</Link><span aria-hidden="true" className="text-blue-300">/</span><span aria-current="page" className="text-xs font-medium uppercase tracking-[.16em] text-blue-200">Resource catalogue</span></nav><Link href="/submit" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#062b6f] transition hover:bg-blue-50">Upload Notes</Link></div></header>
+      <header className="border-b border-blue-100 bg-[#062b6f] text-white"><div className="container flex min-h-16 items-center justify-between gap-4"><nav aria-label="Breadcrumb" className="flex items-center gap-3"><Link href={returnTo || "/"} className="inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={16} /> {returnTo ? "Back to workspace" : "Hub"}</Link><span aria-hidden="true" className="text-blue-300">/</span><span aria-current="page" className="text-xs font-medium uppercase tracking-[.16em] text-blue-200">Resource catalogue</span></nav><Link href="/submit" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#062b6f] transition hover:bg-blue-50">Upload Notes</Link></div></header>
       <main className="container py-10 lg:py-14"><div className="mx-auto max-w-4xl"><p className="blueprint-kicker">Search interface 01</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#062b6f] sm:text-5xl">Find the right academic resource.</h1><p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Search approved UIT materials by title, subject, code, and description. Results remain empty until content has been reviewed and published.</p>
         <form onSubmit={search} className="mt-8 flex rounded-2xl border border-blue-200 bg-white p-2 shadow-[0_18px_45px_-30px_rgba(15,55,130,.45)]"><Search className="ml-3 self-center text-blue-700" size={21} /><label className="sr-only" htmlFor="catalogue-search">Search resources</label><input id="catalogue-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by title, subject, or code" className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none placeholder:text-slate-400" /><button className="rounded-xl bg-[#0b4eb3] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#062b6f] active:scale-[.97]">Search</button></form>
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">{isLoading ? "Loading approved resources…" : `${data?.items.length ?? 0} resource${(data?.items.length ?? 0) === 1 ? "" : "s"} found`}</p>{branchSlug || studyYearId || semesterId || subjectName || resourceTypeSlug ? <div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">{branchSlug ? `Branch: ${branchSlug.toUpperCase()}` : null}{branchSlug && studyYearId ? " · " : null}{studyYearId ? `Year ${studyYearId}` : null}{semesterId ? ` · Semester ${semesterId}` : null}{subjectName ? ` · ${subjectName}` : null}{resourceTypeSlug ? ` · ${resourceTypeSlug.replace(/-/g, " ")}` : null}</span><button type="button" onClick={clearFilters} className="text-xs font-semibold text-blue-700">Clear filters</button></div> : null}</div><span className="inline-flex items-center gap-2 text-sm font-medium text-slate-500"><SlidersHorizontal size={16} /> Live filters</span></div>
