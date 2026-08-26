@@ -19,9 +19,9 @@ describe("premium public visual system", () => {
   });
 
   it("applies the premium public shell and elevated resource-card presentation across public views", () => {
-    expect(home).toContain('className="site-shell min-h-screen overflow-hidden text-slate-900"');
+    expect(home).toContain('className="site-shell min-h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-slate-100 to-indigo-50 text-slate-900"');
     expect(catalogue).toContain('className="site-shell catalogue-shell min-h-screen text-slate-900"');
-    expect(card).toContain('className="premium-card group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-md transition-all duration-300 ease-in-out hover:-translate-y-1.5 hover:shadow-2xl"');
+    expect(card).toContain('className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200"');
     expect(card).toContain("glass-surface col-span-full rounded-2xl");
   });
 });

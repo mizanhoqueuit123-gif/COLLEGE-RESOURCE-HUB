@@ -19,7 +19,7 @@ describe("visible premium visual override", () => {
     expect(css).toContain("hover:shadow-2xl");
     expect(css).toContain("hover:-translate-y-1.5");
     expect(css).toContain("box-shadow: 0 25px 44px -13px");
-    expect(resourceCard).toContain("rounded-2xl border border-slate-200 bg-white");
-    expect(resourceCard).toContain("hover:-translate-y-1.5 hover:shadow-2xl");
+    expect(resourceCard).toContain("bg-white rounded-xl p-5 shadow-md");
+    expect(resourceCard).toContain("hover:shadow-2xl hover:-translate-y-1.5");
   });
 });

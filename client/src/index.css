@@ -45,7 +45,7 @@
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --primary: oklch(0.455 0.155 257);
+  --primary: oklch(0.546 0.214 262);
   --primary-foreground: oklch(0.985 0.004 247);
   --sidebar-primary: oklch(0.5 0.16 257);
   --sidebar-primary-foreground: var(--color-blue-50);
@@ -55,9 +55,9 @@
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
   --radius: 0.9rem;
-  --background: oklch(0.982 0.007 250);
+  --background: oklch(0.968 0.008 255);
   --foreground: oklch(0.24 0.043 264);
-  --card: oklch(0.995 0.004 250);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.245 0.035 259);
   --popover: oklch(0.997 0.003 247);
   --popover-foreground: oklch(0.245 0.035 259);

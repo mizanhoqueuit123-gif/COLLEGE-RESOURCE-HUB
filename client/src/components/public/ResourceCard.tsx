@@ -9,7 +9,7 @@ type Resource = {
 
 export function ResourceCard({ resource }: { resource: Resource | any }) {
   return (
-    <article className="premium-card group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-md transition-all duration-300 ease-in-out hover:-translate-y-1.5 hover:shadow-2xl">
+    <article className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200">
       <div className="absolute right-0 top-0 h-12 w-12 border-b border-l border-indigo-100 bg-indigo-50/65" />
       <div className="relative flex items-start justify-between gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 shadow-sm"><FileText size={19} strokeWidth={1.8} /></div>

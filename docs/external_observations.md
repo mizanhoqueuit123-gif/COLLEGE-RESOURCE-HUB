@@ -191,3 +191,7 @@ The dark-theme AEIE scoped catalogue route was then checked live. It first displ
 ## High-visibility visual override
 
 On 2026-08-26, full-page desktop and mobile previews confirmed the revised visual system is visibly distinct: the catalogue now uses a slate-to-indigo gradient background, high-contrast indigo search/action controls, a large sticky glass header, white filter surfaces, and resource skeleton cards with clear elevation. The homepage preview showed the stronger indigo navigation, indigo primary buttons, clearly raised white resource card, high-contrast photo branch cards with rounded surfaces, and the same hierarchy at a 390px mobile width.
+
+## Explicit stat and resource-card correction
+
+On 2026-08-26, the development service was restarted after applying the requested markup-level utilities. The homepage now visibly renders the four live statistics as separate white rounded cards with borders, strong shadows, and vertical hover movement; at the 390px layout, they stack as individual cards instead of a flat shared strip. The approved resource card now uses the explicit white `rounded-xl`, `p-5`, shadow, border, and hover-lift treatment. Full-page desktop and mobile screenshots confirm the page-level slate/indigo gradient remains visible around these surfaces.

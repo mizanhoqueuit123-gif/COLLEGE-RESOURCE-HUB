@@ -175,3 +175,6 @@
 - [x] Apply an explicit soft-gradient global background, vibrant indigo accent system, and sticky glass navigation treatment.
 - [x] Standardize branch and resource cards with clearly visible rounded white surfaces, elevated shadows, and hover lift/glow.
 - [x] Add visual regression coverage and verify the stronger styling at desktop and mobile widths.
+- [x] Audit rendered stat-card markup, resource-card utilities, global page surfaces, and component-library design tokens.
+- [x] Apply exact elevated stat-card and resource-card utility classes plus explicit page-level soft-gradient backgrounds.
+- [x] Override default flat component-library color variables and verify the correction at desktop and mobile widths.
