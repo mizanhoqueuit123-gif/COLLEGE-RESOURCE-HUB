@@ -6,7 +6,7 @@ const homeSource = readFileSync(resolve(import.meta.dirname, "../client/src/page
 
 describe("scalable branch-first homepage", () => {
   it("routes branch cards into isolated catalogue filters", () => {
-    expect(homeSource).toContain("`/resources?branch=${branch.slug}`");
+    expect(homeSource).toContain("`/resources?branch=${branch.slug}&scope=branch`");
     expect(homeSource).toContain('title="Explore resources by branch"');
   });
 

@@ -46,8 +46,8 @@ describe("rendered scalable homepage", () => {
   it("renders branch-first links and caps the recently approved output at four resources", () => {
     const markup = renderToStaticMarkup(React.createElement(Home));
     expect(markup).toContain("Explore resources by branch");
-    expect(markup).toContain('href="/resources?branch=cse"');
-    expect(markup).toContain('href="/resources?branch=aeie"');
+    expect(markup).toContain('href="/resources?branch=cse&amp;scope=branch"');
+    expect(markup).toContain('href="/resources?branch=aeie&amp;scope=branch"');
     expect(markup.match(/data-recent-card/g)).toHaveLength(4);
     expect(markup).not.toContain("Popular resources");
     expect(markup).not.toContain("Important questions");

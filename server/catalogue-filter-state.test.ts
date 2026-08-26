@@ -27,6 +27,15 @@ describe("public catalogue filter state", () => {
     expect(catalogueSource).toContain("onClick={clearFilters}");
   });
 
+  it("locks a homepage-scoped branch behind an explicit Active Branch panel and makes Clear filters reversible", () => {
+    expect(catalogueSource).toContain('const isBranchScoped = filterParams.get("scope") === "branch" && Boolean(branchSlug);');
+    expect(catalogueSource).toContain('if (isBranchScoped && key === "branch") return;');
+    expect(catalogueSource).toContain("Active branch");
+    expect(catalogueSource).toContain("Locked from branch discovery. Use Clear filters to browse all branches.");
+    expect(catalogueSource).toContain("const next = new URLSearchParams();");
+    expect(catalogueSource).toContain('setQuery("");');
+  });
+
   it("explains why the dynamic Subject selector can omit subjects without available resources", () => {
     expect(catalogueSource).toContain("Note: Only subjects with available resources appear in this list. If your subject is missing, it means no materials have been uploaded for it yet.");
     expect(catalogueSource).toContain('text-[11px] font-normal normal-case leading-4 tracking-normal text-slate-400');

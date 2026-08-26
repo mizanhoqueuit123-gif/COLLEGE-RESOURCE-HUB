@@ -148,3 +148,11 @@
 - [x] Ensure Resource Catalogue opens as a clean public route and add a prominent protected-layout return control for the public site.
 - [x] Preserve intuitive browser back/forward behavior between Profile, My Uploads, Submit Notes, Admin Dashboard, and catalogue routes.
 - [x] Add route-history regression coverage and live verification for the dashboard navigation flow.
+- [x] Verify the specified Super Admin’s website-authentication record and secure password-hashing path.
+- [x] Reset only the authorized website-login password without changing Supabase project or database credentials.
+- [x] Verify the updated credential record and report the account-specific reset without exposing sensitive values.
+- [x] Audit homepage branch-link parameters, catalogue branch filters, branch-card markup, and global color tokens.
+- [x] Lock the branch selector for homepage-scoped catalogue visits while preserving a clear action to remove all filters.
+- [x] Redesign homepage branch cards with accessible low-opacity discipline-specific visual treatments.
+- [x] Refine global colors and surfaces for a more polished premium academic presentation.
+- [x] Add behavioral and visual regression coverage and verify scoped branch flows at desktop and mobile widths.

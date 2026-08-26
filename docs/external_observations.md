@@ -163,3 +163,9 @@ The authenticated Super Admin `/dashboard` route was also verified as a distinct
 On 2026-08-26, the authenticated Profile sidebar was verified to expose a prominent `Back to public hub` link plus a native `Resource catalogue` link. Selecting the catalogue left the protected dashboard frame and opened the standalone public route at `/resources?returnTo=%2Fprofile`. The catalogue header rendered `Back to workspace`, which targets the originating protected Profile page rather than the homepage.
 
 The catalogue return breadcrumb was exercised successfully and returned directly to `/profile`. Browser history was then invoked from Profile and returned to `/resources?returnTo=%2Fprofile`, where the `Back to workspace` breadcrumb remained available. This confirms the protected-to-public transition is recorded as a normal route-history entry rather than replacing the workflow with the root homepage.
+
+## Scoped branch catalogue and premium discovery cards
+
+On 2026-08-26, the homepage was verified at desktop and mobile widths after the branch-discovery refinement. Each branch card now uses a subtle, readable field-specific technical texture inside a light glass surface—for example, code-grid motifs for CSE, circuit and instrumentation motifs for EE/ECE/AEIE, and a structural crosshatch for CE—while preserving strong text contrast and focused-view labels.
+
+The homepage-scoped AEIE route (`/resources?branch=aeie&scope=branch`) was inspected live. The standard Branch dropdown was replaced by an `Active branch` panel showing a lock icon, the AEIE scope, and guidance to use `Clear filters`. The other filters remained functional. Selecting `Clear filters` returned the URL to `/resources` and restored the ordinary selectable Branch dropdown, confirming that branch restrictions are intentional and reversible.
