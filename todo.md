@@ -171,3 +171,7 @@
 - [x] Add contextual breadcrumbs for catalogue and resource-detail routes using active branch, year, and semester data.
 - [x] Add performance-conscious cached live stats and a complete global professional footer with quick links and Contact Admin.
 - [x] Add regression coverage and responsive performance validation for the advanced UX features.
+- [x] Audit global shell, navbar, branch-card, resource-card, and protected-layout style precedence for stronger visual overrides.
+- [x] Apply an explicit soft-gradient global background, vibrant indigo accent system, and sticky glass navigation treatment.
+- [x] Standardize branch and resource cards with clearly visible rounded white surfaces, elevated shadows, and hover lift/glow.
+- [x] Add visual regression coverage and verify the stronger styling at desktop and mobile widths.

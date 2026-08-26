@@ -23,6 +23,6 @@ describe("premium branch discovery", () => {
     expect(styles).toContain(".branch-card__overlay");
     expect(styles).toContain("rgba(2, 13, 37, .88)");
     expect(styles).toContain(".branch-card__icon");
-    expect(styles).toContain("focus-visible:ring-cyan-300");
+    expect(styles).toContain("focus-visible:ring-indigo-500");
   });
 });

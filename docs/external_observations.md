@@ -187,3 +187,7 @@ On 2026-08-26, the refreshed Homepage and Resource Catalogue were inspected at d
 On 2026-08-26, the live homepage displayed the new light/dark theme control with an accessible `Switch to dark mode` label. Activating it changed the label to `Switch to light mode`, confirming the persisted theme state updated in place. The shared footer rendered the branded platform summary, Explore links, Support links, and `Contact Admin` action without adding a separate data request.
 
 The dark-theme AEIE scoped catalogue route was then checked live. It first displayed the new six-card shimmer skeleton grid while data loaded, then resolved to the empty-state view without layout shift. The breadcrumb settled as `Hub > Catalogue > AEIE > Year 3 > Semester 3`, and the dark glass filter surface, Active Branch panel, empty state, and shared footer remained readable.
+
+## High-visibility visual override
+
+On 2026-08-26, full-page desktop and mobile previews confirmed the revised visual system is visibly distinct: the catalogue now uses a slate-to-indigo gradient background, high-contrast indigo search/action controls, a large sticky glass header, white filter surfaces, and resource skeleton cards with clear elevation. The homepage preview showed the stronger indigo navigation, indigo primary buttons, clearly raised white resource card, high-contrast photo branch cards with rounded surfaces, and the same hierarchy at a 390px mobile width.
