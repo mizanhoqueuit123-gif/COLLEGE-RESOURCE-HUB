@@ -124,7 +124,7 @@ html.dark body { background-color: #111827; background-image: radial-gradient(ci
   body {
     @apply bg-background text-foreground;
     min-height: 100vh;
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 48%, #eef2ff 100%) fixed;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%) fixed;
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: -0.01em;
   }
@@ -193,7 +193,7 @@ html.dark body { background-color: #111827; background-image: radial-gradient(ci
 
 @layer components {
   .font-display { font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif; }
-  .site-shell { min-height: 100vh; background: linear-gradient(135deg, rgba(248,250,252,.72) 0%, rgba(226,232,240,.64) 50%, rgba(238,242,255,.72) 100%); }
+  .site-shell { min-height: 100vh; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%); }
   .dark .site-shell { background: linear-gradient(180deg, rgba(17,24,39,.98) 0%, rgba(15,23,42,.98) 100%); color: #e5e7eb; }
   .site-shell > header { position: sticky !important; top: 0 !important; z-index: 50 !important; border-color: #e2e8f0 !important; background: rgba(255,255,255,.78) !important; box-shadow: 0 12px 32px -20px rgba(15, 23, 42, .26); backdrop-filter: blur(18px) saturate(160%); }
   .dark .site-shell > header { border-color: rgba(99, 102, 241, .28) !important; background: rgba(15,23,42,.76) !important; box-shadow: 0 12px 38px -24px rgba(0,0,0,.78); }
@@ -221,9 +221,9 @@ html.dark body { background-color: #111827; background-image: radial-gradient(ci
   .premium-button:hover { background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%); box-shadow: 0 18px 34px -12px rgba(79, 70, 229, .82); }
   .site-shell [class*="bg-[#0b4eb3]"] { background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important; box-shadow: 0 10px 22px -10px rgba(79, 70, 229, .68); }
   .site-shell [class*="text-[#0b4eb3]"], .site-shell [class*="text-blue-700"] { color: #4f46e5; }
-  .blueprint-hero { position: relative; overflow: hidden; background: radial-gradient(circle at 12% 4%, rgba(81, 191, 255, .26), transparent 24rem), radial-gradient(circle at 86% 72%, rgba(76, 220, 207, .14), transparent 25rem), linear-gradient(128deg, #03183f 0%, #062b6f 52%, #0a4ca7 100%); }
+  .blueprint-hero { position: relative; overflow: hidden; background: linear-gradient(90deg, #1e40af 0%, #312e81 100%); }
   .blueprint-hero::before, .blueprint-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55; background-image: linear-gradient(rgba(167, 218, 255, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(167, 218, 255, .12) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(to bottom, black, transparent 90%); }
-  .blueprint-panel { position: relative; overflow: hidden; background: linear-gradient(135deg, #172554, #1e3a8a 58%, #1d4ed8); box-shadow: 0 28px 62px -42px rgba(15, 23, 82, .7); }
+  .blueprint-panel { position: relative; overflow: hidden; background: linear-gradient(90deg, #1e40af 0%, #312e81 100%); box-shadow: 0 28px 62px -42px rgba(15, 23, 82, .7); }
   .branch-card { @apply relative isolate min-h-44 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2; }
   .branch-card__photo { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.02); transition: transform 280ms var(--ease-out, ease-out); }
   .branch-card:hover .branch-card__photo { transform: scale(1.07); }

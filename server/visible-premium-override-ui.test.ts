@@ -6,8 +6,8 @@ const css = readFileSync(resolve(import.meta.dirname, "../client/src/index.css")
 const resourceCard = readFileSync(resolve(import.meta.dirname, "../client/src/components/public/ResourceCard.tsx"), "utf8");
 
 describe("visible premium visual override", () => {
-  it("uses a clearly visible slate-to-indigo global surface and sticky glass public navigation", () => {
-    expect(css).toContain("linear-gradient(135deg, #f8fafc 0%, #e2e8f0 48%, #eef2ff 100%) fixed");
+  it("uses a clearly visible premium slate global surface and sticky glass public navigation", () => {
+    expect(css).toContain("linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%) fixed");
     expect(css).toContain("position: sticky !important");
     expect(css).toContain("z-index: 50 !important");
     expect(css).toContain("background: rgba(255,255,255,.78) !important");

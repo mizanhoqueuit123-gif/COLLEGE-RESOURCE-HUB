@@ -178,3 +178,6 @@
 - [x] Audit rendered stat-card markup, resource-card utilities, global page surfaces, and component-library design tokens.
 - [x] Apply exact elevated stat-card and resource-card utility classes plus explicit page-level soft-gradient backgrounds.
 - [x] Override default flat component-library color variables and verify the correction at desktop and mobile widths.
+- [x] Audit page background, hero gradient, crisp-card color, and animation declarations before a color-only refinement.
+- [x] Apply richer slate global surfaces, a blue-to-indigo hero gradient, and explicit white-card contrast without changing layout or hover behavior.
+- [x] Verify desktop/mobile color contrast while preserving all existing card shadows and motion.

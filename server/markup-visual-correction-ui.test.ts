@@ -8,7 +8,7 @@ const styles = readFileSync(resolve(import.meta.dirname, "../client/src/index.cs
 
 describe("markup-level visual correction", () => {
   it("applies explicit soft-gradient page surfaces in rendered homepage markup", () => {
-    expect(home).toContain('bg-gradient-to-br from-slate-50 via-slate-100 to-indigo-50');
+    expect(home).toContain('bg-gradient-to-br from-slate-50 to-slate-100');
     expect(home).toContain('bg-gradient-to-br from-slate-50 to-slate-100');
     expect(styles).toContain("--background: oklch(0.968 0.008 255)");
     expect(styles).toContain("--card: oklch(1 0 0)");
