@@ -169,3 +169,11 @@ The catalogue return breadcrumb was exercised successfully and returned directly
 On 2026-08-26, the homepage was verified at desktop and mobile widths after the branch-discovery refinement. Each branch card now uses a subtle, readable field-specific technical texture inside a light glass surface—for example, code-grid motifs for CSE, circuit and instrumentation motifs for EE/ECE/AEIE, and a structural crosshatch for CE—while preserving strong text contrast and focused-view labels.
 
 The homepage-scoped AEIE route (`/resources?branch=aeie&scope=branch`) was inspected live. The standard Branch dropdown was replaced by an `Active branch` panel showing a lock icon, the AEIE scope, and guidance to use `Clear filters`. The other filters remained functional. Selecting `Clear filters` returned the URL to `/resources` and restored the ordinary selectable Branch dropdown, confirming that branch restrictions are intentional and reversible.
+
+## Photographic branch-card direction
+
+On 2026-08-26, real Unsplash photographs were selected for the next branch-card treatment: a dark multi-monitor coding scene for CSE and IT, a hands-on electronics workbench with a multimeter and circuit board for EE/ECE/AEIE, and a modern-building image for Civil Engineering. The images will be resized for card delivery, lazy loaded, and placed under a strong dark gradient to preserve white text contrast.
+
+The selected photography was reviewed for card use: CSE will use the multimonitor coding scene, IT will use a distinct laptop-code scene, EE/ECE/AEIE will use circuit-board, motherboard, and instrumentation imagery respectively, and CE will use the modern structural-building photo. All images provide an identifiable subject beneath the planned dark overlay.
+
+The live homepage branch section was opened in an interactive browser viewport after the image update. All six optimized WebP photo URLs loaded when the cards entered view, and the dark gradient overlays kept white branch names, resource counts, and `Focused view` labels legible across the coding, electronics, instrumentation, and building photography.

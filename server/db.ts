@@ -50,14 +50,15 @@ export async function listPublicResources(filters: PublicResourceFilters = {}) {
 
 export async function getPublicHomeData() {
   const sql = getSupabaseSql();
-  const statsRows = await sql`SELECT (SELECT COUNT(*) FROM branches WHERE is_active=true)::int AS branches, (SELECT COUNT(*) FROM semesters WHERE is_active=true)::int AS semesters, (SELECT COUNT(*) FROM subjects WHERE is_active=true)::int AS subjects, (SELECT COUNT(*) FROM resources WHERE status=${publicStatus} AND visibility=${publicVisibility})::int AS resources`;
-  const branchRows = await sql`SELECT b.id,b.code,b.name,b.slug,(SELECT COUNT(*) FROM resources r WHERE r.branch_id=b.id AND r.status=${publicStatus} AND r.visibility=${publicVisibility})::int AS "resourceCount",(SELECT COUNT(*) FROM subjects s WHERE s.branch_id=b.id AND s.is_active=true)::int AS "subjectCount" FROM branches b WHERE b.is_active=true ORDER BY b.display_order`;
-  const yearRows = await sql`SELECT y.id,y.year_number AS "yearNumber",y.label,(SELECT COUNT(*) FROM resources r WHERE r.study_year_id=y.id AND r.status=${publicStatus} AND r.visibility=${publicVisibility})::int AS "resourceCount" FROM study_years y WHERE y.is_active=true ORDER BY y.display_order`;
-  const recent = await listPublicResources({ order: "recent", limit: 4 });
-  const announcementRows = await sql`SELECT id,title,slug,summary,published_at AS "publishedAt" FROM announcements WHERE is_published=true ORDER BY published_at DESC NULLS LAST LIMIT 3`;
-  const disclaimerRows = await sql`SELECT value FROM settings WHERE key='footer_disclaimer' LIMIT 1`;
+  const [statsRows, branchRows, recent, announcementRows, disclaimerRows] = await Promise.all([
+    sql`SELECT (SELECT COUNT(*) FROM branches WHERE is_active=true)::int AS branches, (SELECT COUNT(*) FROM semesters WHERE is_active=true)::int AS semesters, (SELECT COUNT(*) FROM subjects WHERE is_active=true)::int AS subjects, (SELECT COUNT(*) FROM resources WHERE status=${publicStatus} AND visibility=${publicVisibility})::int AS resources`,
+    sql`SELECT b.id,b.code,b.name,b.slug,(SELECT COUNT(*) FROM resources r WHERE r.branch_id=b.id AND r.status=${publicStatus} AND r.visibility=${publicVisibility})::int AS "resourceCount",(SELECT COUNT(*) FROM subjects s WHERE s.branch_id=b.id AND s.is_active=true)::int AS "subjectCount" FROM branches b WHERE b.is_active=true ORDER BY b.display_order`,
+    listPublicResources({ order: "recent", limit: 4 }),
+    sql`SELECT id,title,slug,summary,published_at AS "publishedAt" FROM announcements WHERE is_published=true ORDER BY published_at DESC NULLS LAST LIMIT 3`,
+    sql`SELECT value FROM settings WHERE key='footer_disclaimer' LIMIT 1`,
+  ]);
   const stats = statsRows[0] ?? { branches: 0, semesters: 0, subjects: 0, resources: 0 };
-  return { stats: { branches: asInt(stats.branches), semesters: asInt(stats.semesters), subjects: asInt(stats.subjects), resources: asInt(stats.resources) }, branches: branchRows, years: yearRows, recent, announcements: announcementRows, disclaimer: disclaimerRows[0]?.value ?? null };
+  return { stats: { branches: asInt(stats.branches), semesters: asInt(stats.semesters), subjects: asInt(stats.subjects), resources: asInt(stats.resources) }, branches: branchRows, recent, announcements: announcementRows, disclaimer: disclaimerRows[0]?.value ?? null };
 }
 
 export async function getPublicResourceBySlug(slug: string) {

@@ -156,3 +156,8 @@
 - [x] Redesign homepage branch cards with accessible low-opacity discipline-specific visual treatments.
 - [x] Refine global colors and surfaces for a more polished premium academic presentation.
 - [x] Add behavioral and visual regression coverage and verify scoped branch flows at desktop and mobile widths.
+- [x] Audit branch-card image rendering, homepage request patterns, and the current discovery-query payload.
+- [x] Source optimized photographic code, electronics, and architecture backgrounds for the engineering branches.
+- [x] Replace abstract branch-card patterns with lazy-loaded photographs, dark readability overlays, and high-contrast text.
+- [x] Reduce homepage reload work through deferred discovery content and focused data-query rendering improvements.
+- [x] Add loading/performance regression coverage and verify photographic cards on desktop and mobile.
