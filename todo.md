@@ -134,3 +134,8 @@
 - [x] Add visible Upload Notes/Contribute links in the navbar and footer that take users directly to the dashboard submission workflow.
 - [x] Replace the public navbar email label with an accessible avatar dropdown containing account details, My Dashboard, and Logout.
 - [x] Add regression coverage and live verification for both download policy modes and the public contribution/profile navigation.
+- [x] Audit role-aware public account navigation and the current submission/dashboard route boundaries.
+- [x] Replace the public avatar menu with an animated glassmorphic profile popup that only exposes admin navigation to authorized administrators.
+- [x] Add regular-user profile actions for Your Profile, My Uploads, and Logout without exposing the administration route.
+- [x] Route Upload Notes entry points to a focused authenticated student/contributor submission experience rather than the administration workspace.
+- [x] Add regression coverage and responsive live verification for role-aware profile navigation and the submission flow.

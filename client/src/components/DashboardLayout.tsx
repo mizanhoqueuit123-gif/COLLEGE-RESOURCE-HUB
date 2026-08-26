@@ -21,15 +21,16 @@ import {
 } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { BookOpen, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, PanelLeft, Upload, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 import { getCsrfHeaders } from "@/lib/csrf";
 
-const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+const getMenuItems = (isAdmin: boolean) => [
+  ...(isAdmin ? [{ icon: LayoutDashboard, label: "Admin dashboard", path: "/dashboard" }] : []),
+  { icon: Upload, label: "Submit notes", path: "/submit" },
   { icon: BookOpen, label: "Resource catalogue", path: "/resources" },
 ];
 
@@ -40,8 +41,10 @@ const MAX_WIDTH = 480;
 
 export default function DashboardLayout({
   children,
+  hideAdminNavigation = false,
 }: {
   children: React.ReactNode;
+  hideAdminNavigation?: boolean;
 }) {
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
@@ -116,7 +119,7 @@ export default function DashboardLayout({
         } as CSSProperties
       }
     >
-      <DashboardLayoutContent setSidebarWidth={setSidebarWidth}>
+      <DashboardLayoutContent setSidebarWidth={setSidebarWidth} hideAdminNavigation={hideAdminNavigation}>
         {children}
       </DashboardLayoutContent>
     </SidebarProvider>
@@ -126,11 +129,13 @@ export default function DashboardLayout({
 type DashboardLayoutContentProps = {
   children: React.ReactNode;
   setSidebarWidth: (width: number) => void;
+  hideAdminNavigation: boolean;
 };
 
 function DashboardLayoutContent({
   children,
   setSidebarWidth,
+  hideAdminNavigation,
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
@@ -138,6 +143,7 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const menuItems = getMenuItems(!hideAdminNavigation && (user?.institutionRole === "super_admin" || user?.institutionRole === "moderator"));
   const activeMenuItem = menuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
 

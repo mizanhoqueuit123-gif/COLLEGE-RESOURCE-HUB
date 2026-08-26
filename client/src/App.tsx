@@ -6,8 +6,11 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
+import { SubmissionExperience } from "./pages/Dashboard";
 import ResourceDetail from "./pages/ResourceDetail";
 import Resources from "./pages/Resources";
+
+function SubmitPage() { return <SubmissionExperience />; }
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -15,6 +18,7 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Home} />
       <Route path={"/dashboard"} component={Dashboard} />
+      <Route path={"/submit"} component={SubmitPage} />
       <Route path={"/resources"} component={Resources} />
       <Route path={"/resource/:slug"} component={ResourceDetail} />
       <Route path={"/404"} component={NotFound} />

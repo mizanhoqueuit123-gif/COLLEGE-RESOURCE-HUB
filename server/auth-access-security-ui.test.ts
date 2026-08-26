@@ -16,7 +16,10 @@ describe("authentication navigation and protected resource UI", () => {
     expect(home).toContain("user.email || user.name || \"Profile\"");
     expect(home).toContain("DropdownMenuTrigger");
     expect(home).toContain("Open account menu");
-    expect(home).toContain("My Dashboard");
+    expect(home).toContain("Your Profile");
+    expect(home).toContain("My Uploads");
+    expect(home).toContain("Admin Dashboard");
+    expect(home).toContain("user.institutionRole === \"super_admin\"");
     expect(home).toContain("Upload Notes");
     expect(login).toContain("returnTo?: string");
     expect(login).toContain("safeReturnTo");
