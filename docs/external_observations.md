@@ -177,3 +177,7 @@ On 2026-08-26, real Unsplash photographs were selected for the next branch-card 
 The selected photography was reviewed for card use: CSE will use the multimonitor coding scene, IT will use a distinct laptop-code scene, EE/ECE/AEIE will use circuit-board, motherboard, and instrumentation imagery respectively, and CE will use the modern structural-building photo. All images provide an identifiable subject beneath the planned dark overlay.
 
 The live homepage branch section was opened in an interactive browser viewport after the image update. All six optimized WebP photo URLs loaded when the cards entered view, and the dark gradient overlays kept white branch names, resource counts, and `Focused view` labels legible across the coding, electronics, instrumentation, and building photography.
+
+## Premium public visual system
+
+On 2026-08-26, the refreshed Homepage and Resource Catalogue were inspected at desktop and mobile widths. Public pages now use an off-white/slate surface, Inter typography, indigo/tech-blue controls, spacious section rhythm, and glass-styled navigation/filter surfaces. Resource cards and empty states use rounded translucent surfaces with soft diffused shadows; photographic branch cards retain high-contrast overlays. Mobile catalogue filters stack cleanly and remain legible, while the main public controls keep visible focus, hover, and active feedback with reduced-motion protection.

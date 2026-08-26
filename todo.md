@@ -161,3 +161,7 @@
 - [x] Replace abstract branch-card patterns with lazy-loaded photographs, dark readability overlays, and high-contrast text.
 - [x] Reduce homepage reload work through deferred discovery content and focused data-query rendering improvements.
 - [x] Add loading/performance regression coverage and verify photographic cards on desktop and mobile.
+- [x] Audit public layout tokens, typography loading, glass surfaces, card classes, and interactive element states.
+- [x] Establish a premium off-white, indigo/tech-blue, Inter typography, glass, spacing, and motion foundation.
+- [x] Elevate public homepage and catalogue controls with diffused card shadows, rounded surfaces, and responsive hover feedback.
+- [x] Add visual-system regression coverage and verify desktop/mobile rendering and readable contrast.

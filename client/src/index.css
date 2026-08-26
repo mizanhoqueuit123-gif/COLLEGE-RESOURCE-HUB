@@ -43,6 +43,8 @@
 }
 
 :root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --primary: oklch(0.455 0.155 257);
   --primary-foreground: oklch(0.985 0.004 247);
   --sidebar-primary: oklch(0.5 0.16 257);
@@ -52,10 +54,10 @@
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
-  --background: oklch(0.985 0.006 247);
-  --foreground: oklch(0.245 0.035 259);
-  --card: oklch(0.997 0.003 247);
+  --radius: 0.9rem;
+  --background: oklch(0.982 0.007 250);
+  --foreground: oklch(0.24 0.043 264);
+  --card: oklch(0.995 0.004 250);
   --card-foreground: oklch(0.245 0.035 259);
   --popover: oklch(0.997 0.003 247);
   --popover-foreground: oklch(0.245 0.035 259);
@@ -67,9 +69,9 @@
   --accent-foreground: oklch(0.24 0.05 257);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.89 0.012 247);
-  --input: oklch(0.89 0.012 247);
-  --ring: oklch(0.58 0.17 245);
+  --border: oklch(0.885 0.013 250);
+  --input: oklch(0.885 0.013 250);
+  --ring: oklch(0.55 0.19 265);
   --sidebar: oklch(0.985 0.006 247);
   --sidebar-foreground: oklch(0.245 0.035 259);
   --sidebar-accent: oklch(0.955 0.016 247);
@@ -119,7 +121,10 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    min-height: 100vh;
+    background-image: radial-gradient(circle at 8% -8%, rgba(186, 210, 255, .32), transparent 26rem), radial-gradient(circle at 94% 2%, rgba(193, 231, 255, .24), transparent 28rem);
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -132,6 +137,13 @@
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
   }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href] {
+    transition: transform 300ms var(--ease-out), box-shadow 300ms var(--ease-out), background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), color 220ms var(--ease-out), opacity 220ms var(--ease-out);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):hover, [role="button"]:not([aria-disabled="true"]):hover, a[href]:hover { transform: translateY(-1px); }
+  }
+  button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active, a[href]:active { transform: scale(.98); }
 }
 
 @layer components {
@@ -178,11 +190,25 @@
 }
 
 @layer components {
-  .font-display { font-family: "Space Grotesk", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
-  .blueprint-kicker { @apply text-[10px] font-bold uppercase tracking-[.18em] text-blue-600; }
+  .font-display { font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif; }
+  .site-shell { min-height: 100vh; background: linear-gradient(180deg, rgba(248,250,252,.6) 0%, rgba(241,245,249,.84) 100%); }
+  .site-shell > header { border-color: rgba(199, 210, 254, .72) !important; background: rgba(255,255,255,.68) !important; box-shadow: 0 10px 34px -22px rgba(15, 23, 82, .35); backdrop-filter: blur(18px) saturate(150%); }
+  .catalogue-shell > header { border-color: rgba(129, 140, 248, .28) !important; background: rgba(15, 23, 66, .82) !important; box-shadow: 0 12px 34px -22px rgba(15, 23, 82, .68); backdrop-filter: blur(18px) saturate(145%); }
+  .site-shell main > section:not(.blueprint-hero) { position: relative; }
+  .site-shell main > section[id="recent"] { border-color: rgba(199, 210, 254, .6); background: linear-gradient(135deg, rgba(238,242,255,.72), rgba(248,250,252,.92)); }
+  .site-shell main > section:not(.blueprint-hero) > .container { padding-top: clamp(4rem, 7vw, 6.5rem); padding-bottom: clamp(4rem, 7vw, 6.5rem); }
+  .site-shell main > section#branches > .container { padding-top: clamp(4.5rem, 8vw, 7rem); padding-bottom: clamp(4.5rem, 8vw, 7rem); }
+  .site-shell main > section:not(.blueprint-hero) h2 { letter-spacing: -0.035em; }
+  .blueprint-kicker { @apply text-[10px] font-bold uppercase tracking-[.18em] text-indigo-600; }
+  .glass-navbar { border-color: rgba(199, 210, 254, .72); background: rgba(255,255,255,.68); box-shadow: 0 10px 34px -22px rgba(15, 23, 82, .35); backdrop-filter: blur(18px) saturate(150%); }
+  .glass-surface { border: 1px solid rgba(255,255,255,.72); background: rgba(255,255,255,.66); box-shadow: 0 22px 60px -40px rgba(30, 41, 99, .4); backdrop-filter: blur(16px) saturate(135%); }
+  .premium-card { border: 1px solid rgba(203, 213, 225, .72); background: rgba(255,255,255,.74); box-shadow: 0 18px 46px -34px rgba(30, 41, 99, .32); backdrop-filter: blur(10px); }
+  .premium-card:hover { border-color: rgba(129, 140, 248, .42); box-shadow: 0 26px 54px -34px rgba(49, 46, 129, .4); }
+  .premium-button { background: linear-gradient(135deg, #312e81 0%, #2563eb 100%); box-shadow: 0 14px 30px -18px rgba(37, 99, 235, .8); }
+  .premium-button:hover { box-shadow: 0 19px 36px -18px rgba(49, 46, 129, .82); }
   .blueprint-hero { position: relative; overflow: hidden; background: radial-gradient(circle at 12% 4%, rgba(81, 191, 255, .26), transparent 24rem), radial-gradient(circle at 86% 72%, rgba(76, 220, 207, .14), transparent 25rem), linear-gradient(128deg, #03183f 0%, #062b6f 52%, #0a4ca7 100%); }
   .blueprint-hero::before, .blueprint-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55; background-image: linear-gradient(rgba(167, 218, 255, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(167, 218, 255, .12) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(to bottom, black, transparent 90%); }
-  .blueprint-panel { position: relative; overflow: hidden; background: linear-gradient(135deg, #041d50, #063a93); }
+  .blueprint-panel { position: relative; overflow: hidden; background: linear-gradient(135deg, #172554, #1e3a8a 58%, #1d4ed8); box-shadow: 0 28px 62px -42px rgba(15, 23, 82, .7); }
   .branch-card { @apply relative isolate min-h-44 overflow-hidden rounded-2xl border border-slate-900/20 bg-slate-950 p-5 shadow-[0_16px_42px_-27px_rgba(4,24,70,.65)] transition duration-200 hover:-translate-y-1 hover:border-cyan-200/55 hover:shadow-[0_26px_52px_-28px_rgba(4,24,70,.72)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2; }
   .branch-card__photo { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.02); transition: transform 280ms var(--ease-out, ease-out); }
   .branch-card:hover .branch-card__photo { transform: scale(1.07); }
