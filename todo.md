@@ -181,3 +181,6 @@
 - [x] Audit page background, hero gradient, crisp-card color, and animation declarations before a color-only refinement.
 - [x] Apply richer slate global surfaces, a blue-to-indigo hero gradient, and explicit white-card contrast without changing layout or hover behavior.
 - [x] Verify desktop/mobile color contrast while preserving all existing card shadows and motion.
+- [x] Audit root CSS variables, semantic color mappings, and component-library token usage for the requested base-theme replacement.
+- [x] Rewrite the global background, primary, foreground, muted text, and card tokens as a slate-50, indigo-600, deep-slate, white-card system.
+- [x] Add regression coverage and validate token-driven contrast at desktop and mobile widths without altering layout or motion.

@@ -10,8 +10,8 @@ describe("markup-level visual correction", () => {
   it("applies explicit soft-gradient page surfaces in rendered homepage markup", () => {
     expect(home).toContain('bg-gradient-to-br from-slate-50 to-slate-100');
     expect(home).toContain('bg-gradient-to-br from-slate-50 to-slate-100');
-    expect(styles).toContain("--background: oklch(0.968 0.008 255)");
-    expect(styles).toContain("--card: oklch(1 0 0)");
+    expect(styles).toContain("--background: #f8fafc");
+    expect(styles).toContain("--card: #ffffff");
   });
 
   it("uses the exact requested elevated stat and resource-card utility classes", () => {
