@@ -7,10 +7,10 @@ const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home
 const resourceCard = readFileSync(resolve(import.meta.dirname, "../client/src/components/public/ResourceCard.tsx"), "utf8");
 
 describe("palette-only refinement", () => {
-  it("uses richer slate surfaces and a blue-to-indigo hero without changing page structure", () => {
-    expect(styles).toContain("linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%)");
-    expect(styles).toContain("background: linear-gradient(90deg, #1e40af 0%, #312e81 100%)");
-    expect(home).toContain('className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100"');
+  it("uses visibly distinct slate surfaces and a slate-indigo-blue hero without changing page structure", () => {
+    expect(styles).toContain("background: #f1f5f9 fixed");
+    expect(styles).toContain("background: linear-gradient(135deg, #0f172a 0%, #312e81 52%, #1e3a8a 100%) !important");
+    expect(home).toContain('className="min-h-screen bg-slate-100"');
   });
 
   it("keeps crisp white cards and the established lift and shadow interactions", () => {

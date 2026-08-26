@@ -184,3 +184,6 @@
 - [x] Audit root CSS variables, semantic color mappings, and component-library token usage for the requested base-theme replacement.
 - [x] Rewrite the global background, primary, foreground, muted text, and card tokens as a slate-50, indigo-600, deep-slate, white-card system.
 - [x] Add regression coverage and validate token-driven contrast at desktop and mobile widths without altering layout or motion.
+- [x] Audit rendered homepage and catalogue surface classes to identify why prior token changes were not visibly distinct.
+- [x] Apply explicit slate-100 page backgrounds and the requested slate-900 to indigo-900 to blue-900 hero gradient with light hero text.
+- [x] Add regression coverage and verify desktop/mobile screenshots show the stronger contrast while preserving card lift and shadows.

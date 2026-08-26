@@ -6,7 +6,7 @@ const styles = readFileSync(resolve(import.meta.dirname, "../client/src/index.cs
 
 describe("root design-system token override", () => {
   it("defines the requested premium slate, indigo, deep-text, and white-card root tokens", () => {
-    expect(styles).toContain("--background: #f8fafc");
+    expect(styles).toContain("--background: #f1f5f9");
     expect(styles).toContain("--primary: #4f46e5");
     expect(styles).toContain("--foreground: #0f172a");
     expect(styles).toContain("--body-text: #475569");

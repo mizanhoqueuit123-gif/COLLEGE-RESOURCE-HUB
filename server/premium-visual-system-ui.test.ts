@@ -13,13 +13,13 @@ describe("premium public visual system", () => {
     expect(indexHtml).toContain("family=Inter");
     for (const selector of [".site-shell", ".glass-navbar", ".glass-surface", ".premium-card", ".premium-button"]) expect(styles).toContain(selector);
     expect(styles).toContain("backdrop-filter: blur(18px)");
-    expect(styles).toContain("background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%) fixed");
+    expect(styles).toContain("background: #f1f5f9 fixed");
     expect(styles).toContain("transition: transform 300ms var(--ease-out)");
     expect(styles).toContain("prefers-reduced-motion: no-preference");
   });
 
   it("applies the premium public shell and elevated resource-card presentation across public views", () => {
-    expect(home).toContain('className="site-shell min-h-screen overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 text-slate-900"');
+    expect(home).toContain('className="site-shell min-h-screen overflow-hidden bg-slate-100 text-slate-900"');
     expect(catalogue).toContain('className="site-shell catalogue-shell min-h-screen text-slate-900"');
     expect(card).toContain('className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200"');
     expect(card).toContain("glass-surface col-span-full rounded-2xl");

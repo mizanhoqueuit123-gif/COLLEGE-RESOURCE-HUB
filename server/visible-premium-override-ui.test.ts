@@ -7,7 +7,7 @@ const resourceCard = readFileSync(resolve(import.meta.dirname, "../client/src/co
 
 describe("visible premium visual override", () => {
   it("uses a clearly visible premium slate global surface and sticky glass public navigation", () => {
-    expect(css).toContain("linear-gradient(135deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%) fixed");
+    expect(css).toContain("background: #f1f5f9 fixed");
     expect(css).toContain("position: sticky !important");
     expect(css).toContain("z-index: 50 !important");
     expect(css).toContain("background: rgba(255,255,255,.78) !important");
