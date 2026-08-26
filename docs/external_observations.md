@@ -181,3 +181,9 @@ The live homepage branch section was opened in an interactive browser viewport a
 ## Premium public visual system
 
 On 2026-08-26, the refreshed Homepage and Resource Catalogue were inspected at desktop and mobile widths. Public pages now use an off-white/slate surface, Inter typography, indigo/tech-blue controls, spacious section rhythm, and glass-styled navigation/filter surfaces. Resource cards and empty states use rounded translucent surfaces with soft diffused shadows; photographic branch cards retain high-contrast overlays. Mobile catalogue filters stack cleanly and remain legible, while the main public controls keep visible focus, hover, and active feedback with reduced-motion protection.
+
+## Advanced public UX verification
+
+On 2026-08-26, the live homepage displayed the new light/dark theme control with an accessible `Switch to dark mode` label. Activating it changed the label to `Switch to light mode`, confirming the persisted theme state updated in place. The shared footer rendered the branded platform summary, Explore links, Support links, and `Contact Admin` action without adding a separate data request.
+
+The dark-theme AEIE scoped catalogue route was then checked live. It first displayed the new six-card shimmer skeleton grid while data loaded, then resolved to the empty-state view without layout shift. The breadcrumb settled as `Hub > Catalogue > AEIE > Year 3 > Semester 3`, and the dark glass filter surface, Active Branch panel, empty state, and shared footer remained readable.

@@ -165,3 +165,9 @@
 - [x] Establish a premium off-white, indigo/tech-blue, Inter typography, glass, spacing, and motion foundation.
 - [x] Elevate public homepage and catalogue controls with diffused card shadows, rounded surfaces, and responsive hover feedback.
 - [x] Add visual-system regression coverage and verify desktop/mobile rendering and readable contrast.
+- [x] Audit existing theme control, skeleton loading, breadcrumbs, homepage statistics, and footer implementations.
+- [x] Add a persistent accessible Light/Dark theme toggle with a professional deep-dark palette.
+- [x] Add modern reusable skeleton loaders for public catalogue, resource detail, and protected dashboard loading states.
+- [x] Add contextual breadcrumbs for catalogue and resource-detail routes using active branch, year, and semester data.
+- [x] Add performance-conscious cached live stats and a complete global professional footer with quick links and Contact Admin.
+- [x] Add regression coverage and responsive performance validation for the advanced UX features.

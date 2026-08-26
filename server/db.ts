@@ -6,6 +6,16 @@ import { createPrivateDownloadUrl, validateExternalResourceUrl, verifyPendingRes
 const publicStatus = "approved";
 const publicVisibility = "public";
 const asInt = (value: unknown) => Number(value ?? 0);
+const publicHomeCacheTtlMs = 60_000;
+type PublicHomeData = {
+  stats: { branches: number; semesters: number; subjects: number; resources: number };
+  branches: Array<{ id: number; code: string; name: string; slug: string; resourceCount: number; subjectCount: number }>;
+  recent: Awaited<ReturnType<typeof listPublicResources>>;
+  announcements: Array<{ id: number; title: string; slug: string; summary: string; publishedAt: Date | string | null }>;
+  disclaimer: string | null;
+};
+let publicHomeCache: { expiresAt: number; value: PublicHomeData } | undefined;
+function invalidatePublicHomeCache() { publicHomeCache = undefined; }
 
 function isConfiguredSuperAdmin(email?: string | null) { return Boolean(email && process.env.SUPER_ADMIN_EMAIL && email.toLowerCase() === process.env.SUPER_ADMIN_EMAIL.toLowerCase()); }
 export function getSuperAdminBootstrapStatus(email?: string | null) { return { configured: Boolean(process.env.SUPER_ADMIN_EMAIL), matchesAuthenticatedUser: isConfiguredSuperAdmin(email) }; }
@@ -48,7 +58,8 @@ export async function listPublicResources(filters: PublicResourceFilters = {}) {
     ORDER BY ${filters.order === "popular" ? sql`r.download_count DESC, r.view_count DESC` : sql`r.created_at DESC`} LIMIT ${limit} OFFSET ${offset}`;
 }
 
-export async function getPublicHomeData() {
+export async function getPublicHomeData(): Promise<PublicHomeData> {
+  if (publicHomeCache && publicHomeCache.expiresAt > Date.now()) return publicHomeCache.value;
   const sql = getSupabaseSql();
   const [statsRows, branchRows, recent, announcementRows, disclaimerRows] = await Promise.all([
     sql`SELECT (SELECT COUNT(*) FROM branches WHERE is_active=true)::int AS branches, (SELECT COUNT(*) FROM semesters WHERE is_active=true)::int AS semesters, (SELECT COUNT(*) FROM subjects WHERE is_active=true)::int AS subjects, (SELECT COUNT(*) FROM resources WHERE status=${publicStatus} AND visibility=${publicVisibility})::int AS resources`,
@@ -58,7 +69,9 @@ export async function getPublicHomeData() {
     sql`SELECT value FROM settings WHERE key='footer_disclaimer' LIMIT 1`,
   ]);
   const stats = statsRows[0] ?? { branches: 0, semesters: 0, subjects: 0, resources: 0 };
-  return { stats: { branches: asInt(stats.branches), semesters: asInt(stats.semesters), subjects: asInt(stats.subjects), resources: asInt(stats.resources) }, branches: branchRows, recent, announcements: announcementRows, disclaimer: disclaimerRows[0]?.value ?? null };
+  const value: PublicHomeData = { stats: { branches: asInt(stats.branches), semesters: asInt(stats.semesters), subjects: asInt(stats.subjects), resources: asInt(stats.resources) }, branches: branchRows as unknown as PublicHomeData["branches"], recent, announcements: announcementRows as unknown as PublicHomeData["announcements"], disclaimer: disclaimerRows[0]?.value ?? null };
+  publicHomeCache = { value, expiresAt: Date.now() + publicHomeCacheTtlMs };
+  return value;
 }
 
 export async function getPublicResourceBySlug(slug: string) {
@@ -90,10 +103,11 @@ export async function removeResource(actorId: number, resourceId: number) {
 export async function publishAnnouncement(actorId: number, id: number, isPublished: boolean) {
   const rows = await getSupabaseSql()`UPDATE announcements SET is_published=${isPublished},published_at=${isPublished ? new Date() : null},updated_at=NOW() WHERE id=${id} RETURNING id,title,is_published AS "isPublished",published_at AS "publishedAt"`;
   if (!rows[0]) throw new Error("Announcement not found.");
+  invalidatePublicHomeCache();
   await writeAuditLog(actorId, isPublished ? "announcement.published" : "announcement.unpublished", "announcement", String(id));
   return rows[0];
 }
-export async function updateFooterDisclaimer(actorId: number, value: string) { await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('footer_disclaimer',${value},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`; await writeAuditLog(actorId, "settings.footer_disclaimer_updated", "setting", "footer_disclaimer"); }
+export async function updateFooterDisclaimer(actorId: number, value: string) { await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('footer_disclaimer',${value},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`; invalidatePublicHomeCache(); await writeAuditLog(actorId, "settings.footer_disclaimer_updated", "setting", "footer_disclaimer"); }
 export async function getRequireLoginForDownloads() {
   const rows = await getSupabaseSql()`SELECT value FROM settings WHERE key='require_login_for_downloads' LIMIT 1`;
   return rows[0]?.value !== "false";
@@ -246,6 +260,7 @@ export async function createSubject(actorId: number, input: { code: string; name
 
 export async function createAnnouncement(actorId: number, input: { title: string; summary: string; body: string; isPublished: boolean }) {
   const rows = await getSupabaseSql()`INSERT INTO announcements (title,slug,summary,body,is_published,published_at,created_by) VALUES (${input.title},${`${slugify(input.title)}-${nanoid(6).toLowerCase()}`},${input.summary},${input.body},${input.isPublished},${input.isPublished ? new Date() : null},${actorId}) RETURNING id,title,slug,summary,body,is_published AS "isPublished",published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
+  invalidatePublicHomeCache();
   await writeAuditLog(actorId, input.isPublished ? "announcement.created_published" : "announcement.created_draft", "announcement", String(rows[0].id));
   return rows[0];
 }
@@ -258,6 +273,7 @@ export async function listAnnouncementsForManagement() {
 export async function updateAnnouncement(actorId: number, id: number, input: { title: string; summary: string; body: string; isPublished: boolean }) {
   const rows = await getSupabaseSql()`UPDATE announcements SET title=${input.title},summary=${input.summary},body=${input.body},is_published=${input.isPublished},published_at=CASE WHEN ${input.isPublished} THEN COALESCE(published_at,NOW()) ELSE NULL END,updated_at=NOW() WHERE id=${id} RETURNING id,title,slug,summary,body,is_published AS "isPublished",published_at AS "publishedAt",created_at AS "createdAt",updated_at AS "updatedAt"`;
   if (!rows[0]) throw new Error("Announcement not found.");
+  invalidatePublicHomeCache();
   await writeAuditLog(actorId, "announcement.updated", "announcement", String(id), { isPublished: input.isPublished });
   return rows[0];
 }
@@ -265,6 +281,7 @@ export async function updateAnnouncement(actorId: number, id: number, input: { t
 export async function removeAnnouncement(actorId: number, id: number) {
   const rows = await getSupabaseSql()`DELETE FROM announcements WHERE id=${id} RETURNING id,title,is_published AS "isPublished"`;
   if (!rows[0]) throw new Error("Announcement not found.");
+  invalidatePublicHomeCache();
   await writeAuditLog(actorId, "announcement.removed", "announcement", String(id), { title: rows[0].title, wasPublished: rows[0].isPublished });
   return rows[0];
 }
