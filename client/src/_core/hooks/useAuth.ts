@@ -27,6 +27,13 @@ export function useAuth(options?: UseAuthOptions) {
     },
   });
 
+  useEffect(() => {
+    if (!meQuery.data) return;
+    try {
+      sessionStorage.removeItem("uit-login-pending");
+    } catch {}
+  }, [meQuery.data]);
+
   const logout = useCallback(async () => {
     try {
       await logoutMutation.mutateAsync();

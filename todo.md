@@ -123,3 +123,8 @@
 - [x] Enforce role boundaries so Local Admins and Contributors can submit resources but cannot approve, remove others’ resources, or manage settings/announcements.
 - [x] Add a Super Admin Team management dashboard module for adding members, changing allowed roles, and reviewing account status.
 - [x] Add RBAC regression coverage and verify isolated Local Admin/Contributor workflows without altering user accounts or content.
+- [x] Audit mobile login state updates, return routing, resource preview/download visibility, and existing request security controls.
+- [x] Make successful login immediately update the mobile/header profile state and return safely to the prior in-app route without reload loops.
+- [x] Restrict resource preview and download access to authenticated users, with clear guest login guidance.
+- [x] Add focused login, search, and upload rate limiting and verify CSRF protections on state-changing requests.
+- [x] Add automated coverage and live verification for mobile login state, protected resource access, and traffic-abuse safeguards.

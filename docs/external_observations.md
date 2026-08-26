@@ -133,3 +133,7 @@ The final live homepage check contained no temporary announcement and returned t
 ## Team RBAC
 
 On 2026-08-25, the authenticated Super Admin dashboard was inspected after the Local Admin and Contributor role migration. The new **Team management** module visibly provides Name, Email, temporary-password, and role fields, with Local Admin and Contributor choices. It explains that both team roles may submit resources but cannot access review, removal, announcement, or settings management. No persistent team account was created during UI inspection. Isolated database fixtures and authorization tests confirmed that locally created team accounts authenticate using a salted password hash, retain only the general application user role, and are denied management, approval, removal, team administration, announcements, and generic application-admin operations.
+
+## Authentication state and protected resource access
+
+On 2026-08-26, the settled authenticated homepage header was inspected in the persistent browser. The former Login control had been replaced by a profile chip with the current user’s initial and email plus a Logout control, confirming the shared `auth.me` state drives the visible header after the query resolves. The updated header mirrors this same state in its mobile navigation drawer. Secure PDF access remains signed and server-authenticated; anonymous requests for a signed document URL are now covered by a direct authorization regression test, while the resource page presents the explicit sign-in message before initiating login.

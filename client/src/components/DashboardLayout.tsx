@@ -26,6 +26,7 @@ import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
+import { getCsrfHeaders } from "@/lib/csrf";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
@@ -46,7 +47,7 @@ export default function DashboardLayout({
     const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
     return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
   });
-  const { loading, user } = useAuth();
+  const { loading, user, refresh } = useAuth();
   const [localEmail, setLocalEmail] = useState("");
   const [localPassword, setLocalPassword] = useState("");
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
@@ -57,9 +58,9 @@ export default function DashboardLayout({
     setLocalAuthError(null);
     setIsLocalSigningIn(true);
     try {
-      const response = await fetch("/api/local-auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ email: localEmail, password: localPassword }) });
+      const response = await fetch("/api/local-auth/login", { method: "POST", headers: { "Content-Type": "application/json", ...getCsrfHeaders() }, credentials: "include", body: JSON.stringify({ email: localEmail, password: localPassword }) });
       if (!response.ok) { const payload = await response.json().catch(() => null); throw new Error(payload?.error || "Unable to sign in."); }
-      window.location.assign("/dashboard");
+      await refresh();
     } catch (error) {
       setLocalAuthError(error instanceof Error ? error.message : "Unable to sign in.");
     } finally { setIsLocalSigningIn(false); }

@@ -11,6 +11,12 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { listPublicSitemapResources } from "../db";
 import { serveStatic, setupVite } from "./vite";
+import { csrfProtection, issueCsrfToken } from "../security";
+
+function procedureRateLimit(match: (path: string) => boolean, options: Parameters<typeof rateLimit>[0]) {
+  const limiter = rateLimit(options);
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => match(req.path) ? limiter(req, res, next) : next();
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -43,6 +49,7 @@ async function startServer() {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     next();
   });
+  app.use(issueCsrfToken);
   app.use("/dashboard", (_, res, next) => {
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
     next();
@@ -51,8 +58,10 @@ async function startServer() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerStorageProxy(app);
+  app.use("/api/oauth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many authentication requests. Please wait and try again." } }));
   registerOAuthRoutes(app);
   app.use("/api/local-auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait and try again." } }));
+  app.use("/api/local-auth", csrfProtection);
   registerLocalAuthRoutes(app);
   app.get("/robots.txt", (req, res) => {
     const origin = `${req.protocol}://${req.get("host")}`;
@@ -70,6 +79,9 @@ async function startServer() {
     }
   });
   app.use("/api/trpc", rateLimit({ windowMs: 15 * 60 * 1000, limit: 240, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many requests. Please wait and try again." } }));
+  app.use("/api/trpc", procedureRateLimit(path => path.includes("public.resources"), { windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many catalogue searches. Please wait a minute and try again." } }));
+  app.use("/api/trpc", procedureRateLimit(path => path.includes("student.createUploadSlot") || path.includes("student.submitResource"), { windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many upload requests. Please wait before trying again." } }));
+  app.use("/api/trpc", csrfProtection);
   // tRPC API
   app.use(
     "/api/trpc",

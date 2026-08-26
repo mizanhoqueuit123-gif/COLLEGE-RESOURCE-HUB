@@ -27,6 +27,10 @@ function teamMemberContext(institutionRole: "local_admin" | "contributor"): Trpc
 }
 function roleLabel(role: "local_admin" | "contributor") { return role === "local_admin" ? "Local Admin" : "Contributor"; }
 
+function anonymousContext(): TrpcContext {
+  return { user: null, req: { protocol: "https", headers: {} } as TrpcContext["req"], res: { clearCookie: () => undefined } as TrpcContext["res"] };
+}
+
 describe("management authorization", () => {
   it("denies a student access to analytics and footer settings", async () => {
     const caller = appRouter.createCaller(studentContext());
@@ -40,6 +44,11 @@ describe("management authorization", () => {
     await expect(caller.management.previewPendingResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.approvedResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.removeResource({ resourceId: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("denies unauthenticated callers any signed document download", async () => {
+    const caller = appRouter.createCaller(anonymousContext());
+    await expect(caller.student.signedDownload({ resourceId: 1 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("allows moderators to review but denies them destructive resource removal", async () => {
