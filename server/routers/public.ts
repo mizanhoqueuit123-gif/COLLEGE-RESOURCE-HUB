@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getAcademicTaxonomy, getPublicHomeData, getPublicResourceBySlug, getPublicResourceDownload, getRequireLoginForDownloads, listPublicResources, recordResourceEvent, toggleBookmark } from "../db";
+import { getAcademicTaxonomy, getPublicHomeData, getPublicResourceBySlug, getPublicResourceDownload, getPublicResourceView, getRequireLoginForDownloads, listPublicResources, recordResourceEvent, toggleBookmark, toggleHelpfulVote } from "../db";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 
 const filters = z.object({
@@ -19,13 +19,13 @@ const filters = z.object({
 export const publicRouter = router({
   home: publicProcedure.query(() => getPublicHomeData()),
   taxonomy: publicProcedure.query(() => getAcademicTaxonomy()),
-  resources: publicProcedure.input(filters).query(async ({ input }) => {
+  resources: publicProcedure.input(filters).query(async ({ input, ctx }) => {
     const { page, pageSize, ...rest } = input;
-    const items = await listPublicResources({ ...rest, limit: pageSize, offset: (page - 1) * pageSize });
+    const items = await listPublicResources({ ...rest, limit: pageSize, offset: (page - 1) * pageSize }, ctx.user?.id);
     return { items, page, pageSize, hasMore: items.length === pageSize };
   }),
-  resource: publicProcedure.input(z.object({ slug: z.string().trim().min(1).max(260) })).query(async ({ input }) => {
-    const resource = await getPublicResourceBySlug(input.slug);
+  resource: publicProcedure.input(z.object({ slug: z.string().trim().min(1).max(260) })).query(async ({ input, ctx }) => {
+    const resource = await getPublicResourceBySlug(input.slug, ctx.user?.id);
     if (!resource) throw new TRPCError({ code: "NOT_FOUND", message: "Approved resource not found." });
     return resource;
   }),
@@ -35,6 +35,13 @@ export const publicRouter = router({
       return await getPublicResourceDownload(input.resourceId);
     } catch (error) {
       throw new TRPCError({ code: "FORBIDDEN", message: error instanceof Error ? error.message : "Public download is unavailable." });
+    }
+  }),
+  signedView: publicProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input }) => {
+    try {
+      return await getPublicResourceView(input.resourceId);
+    } catch (error) {
+      throw new TRPCError({ code: "FORBIDDEN", message: error instanceof Error ? error.message : "Public viewing is unavailable." });
     }
   }),
   recordView: publicProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
@@ -48,4 +55,5 @@ export const publicRouter = router({
     return { success: true };
   }),
   toggleBookmark: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ input, ctx }) => toggleBookmark(ctx.user.id, input.resourceId)),
+  toggleHelpful: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ input, ctx }) => toggleHelpfulVote(ctx.user.id, input.resourceId)),
 });

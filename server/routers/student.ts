@@ -1,4 +1,4 @@
-import { createResourceReport, getAcademicTaxonomy, getMyUploads, getOwnedResourcePreview, getSignedResourceDownload, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
+import { createResourceReport, getAcademicTaxonomy, getMyUploads, getOwnedResourcePreview, getSignedResourceDownload, getSignedResourceView, getStudentBookmarks, getStudentDashboard, submitResource, updateStudentProfile } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { createPendingResourceUploadSlot } from "../resourceStorage";
 import { z } from "zod";
@@ -21,4 +21,5 @@ export const studentRouter = router({
   previewUpload: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getOwnedResourcePreview(ctx.user.id, input.resourceId)),
   reportResource: protectedProcedure.input(z.object({ resourceId: z.number().int().positive(), reason: z.enum(["incorrect", "corrupted", "duplicate", "copyright", "other"]), details: z.string().trim().max(2000).optional() })).mutation(({ ctx, input }) => createResourceReport(ctx.user.id, input.resourceId, input.reason, input.details)),
   signedDownload: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getSignedResourceDownload(ctx.user.id, input.resourceId)),
+  signedView: protectedProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(({ ctx, input }) => getSignedResourceView(ctx.user.id, input.resourceId)),
 });

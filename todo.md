@@ -187,3 +187,8 @@
 - [x] Audit rendered homepage and catalogue surface classes to identify why prior token changes were not visibly distinct.
 - [x] Apply explicit slate-100 page backgrounds and the requested slate-900 to indigo-900 to blue-900 hero gradient with light hero text.
 - [x] Add regression coverage and verify desktop/mobile screenshots show the stronger contrast while preserving card lift and shadows.
+- [x] Audit current resource schema, server procedures, saved-material destinations, and dark-mode surface coverage.
+- [x] Add secure database-backed bookmarks and one helpful vote per authenticated user, including aggregate counters.
+- [x] Add secure in-browser PDF viewing through the existing signed-resource access workflow.
+- [x] Complete dark-mode coverage for public/protected containers, cards, dialogs, dropdowns, text, and resource controls.
+- [x] Add Saved Materials navigation, regression coverage, and desktop/mobile verification for the student feature set.

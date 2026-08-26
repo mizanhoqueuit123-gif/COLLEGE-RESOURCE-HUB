@@ -1,37 +1,44 @@
-import { ArrowUpRight, Bookmark, Eye, FileText, GraduationCap, Sparkles } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Eye, FileText, Heart, Sparkles } from "lucide-react";
 import { formatUploadTimestamp } from "@/lib/formatUploadTimestamp";
+import { startLogin } from "@/const";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { PdfViewerDialog } from "@/components/public/PdfViewerDialog";
 import { Link } from "wouter";
+import { useState } from "react";
+import { toast } from "sonner";
 
 type Resource = {
-  id: number; title: string; slug: string; description: string | null; academicYear: string; viewCount: number; downloadCount: number; isImportant: boolean; createdAt: Date | string;
+  id: number; title: string; slug: string; description: string | null; academicYear: string; mimeType?: string; viewCount: number; downloadCount: number; helpfulCount?: number; isBookmarked?: boolean; isHelpful?: boolean; isImportant: boolean; createdAt: Date | string;
   branchCode: string; subjectName: string; subjectCode: string; semesterLabel: string; studyYearLabel: string; resourceTypeName: string;
 };
 
 export function ResourceCard({ resource }: { resource: Resource | any }) {
-  return (
-    <article className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200">
-      <div className="absolute right-0 top-0 h-12 w-12 border-b border-l border-indigo-100 bg-indigo-50/65" />
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 shadow-sm"><FileText size={19} strokeWidth={1.8} /></div>
-        {resource.isImportant ? <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-amber-700"><Sparkles size={11} /> Important</span> : null}
-      </div>
-      <div className="relative mt-5">
-        <p className="text-[10px] font-bold uppercase tracking-[.16em] text-indigo-700">{resource.resourceTypeName}</p>
-        <h3 className="mt-2 line-clamp-2 font-display text-lg font-semibold tracking-tight text-slate-950">{resource.title}</h3>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">{resource.description || `${resource.subjectName} · ${resource.studyYearLabel}`}</p>
-      </div>
-      <div className="relative mt-5 flex flex-wrap gap-2 text-[11px] font-medium text-slate-600">
-        <span className="rounded-md bg-slate-100 px-2 py-1">{resource.branchCode}</span><span className="rounded-md bg-slate-100 px-2 py-1">{resource.subjectCode}</span><span className="rounded-md bg-slate-100 px-2 py-1">{resource.semesterLabel}</span>
-      </div>
-      <p className="relative mt-4 text-xs font-medium text-slate-500">{formatUploadTimestamp(resource.createdAt)}</p>
-      <div className="relative mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Eye size={14} /> {resource.viewCount} views</span>
-        <Link href={`/resource/${resource.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 transition duration-300 group-hover:gap-2 group-hover:text-indigo-900">Open <ArrowUpRight size={15} /></Link>
-      </div>
-    </article>
-  );
+  const { user } = useAuth();
+  const [bookmarked, setBookmarked] = useState(Boolean(resource.isBookmarked));
+  const [helpful, setHelpful] = useState(Boolean(resource.isHelpful));
+  const [helpfulCount, setHelpfulCount] = useState(Number(resource.helpfulCount ?? 0));
+  const [viewer, setViewer] = useState<{ url: string; fileName: string; external: boolean } | null>(null);
+  const utils = trpc.useUtils();
+  const refreshEngagement = () => { void utils.public.resources.invalidate(); void utils.public.home.invalidate(); void utils.student.bookmarks.invalidate(); void utils.student.dashboard.invalidate(); };
+  const bookmark = trpc.public.toggleBookmark.useMutation({ onSuccess: result => { setBookmarked(result.bookmarked); refreshEngagement(); toast.success(result.bookmarked ? "Saved to Saved Materials." : "Removed from Saved Materials."); }, onError: error => toast.error(error.message) });
+  const helpfulVote = trpc.public.toggleHelpful.useMutation({ onSuccess: result => { setHelpful(result.helpful); setHelpfulCount(result.helpfulCount); refreshEngagement(); toast.success(result.helpful ? "Marked as helpful." : "Helpful vote removed."); }, onError: error => toast.error(error.message) });
+  const signedView = trpc.student.signedView.useMutation({ onSuccess: result => { setViewer(result); }, onError: error => toast.error(error.message || "Unable to prepare this PDF.") });
+  const publicView = trpc.public.signedView.useMutation({ onSuccess: result => { setViewer(result); }, onError: error => toast.error(error.message || "Unable to prepare this PDF.") });
+  const policy = trpc.public.downloadAccessPolicy.useQuery();
+  const requireStudent = (action: () => void) => { if (user) return action(); startLogin(`/resource/${resource.slug}`); };
+  const openPdf = () => { if (resource.mimeType !== "application/pdf") return toast.message("In-browser viewing is available for PDF resources only."); if (user) return signedView.mutate({ resourceId: resource.id }); if (policy.data?.requireLogin === false) return publicView.mutate({ resourceId: resource.id }); startLogin(`/resource/${resource.slug}`); };
+  const isViewing = signedView.isPending || publicView.isPending;
+  return <article className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+    <div className="absolute right-0 top-0 h-12 w-12 border-b border-l border-indigo-100 bg-indigo-50/65 dark:border-indigo-500/25 dark:bg-indigo-950/45" />
+    <div className="relative flex items-start justify-between gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 shadow-sm dark:bg-indigo-950/60 dark:text-indigo-300"><FileText size={19} strokeWidth={1.8} /></div><div className="flex items-center gap-2">{resource.isImportant ? <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/45 dark:text-amber-200"><Sparkles size={11} /> Important</span> : null}<button type="button" aria-label={bookmarked ? "Remove bookmark" : "Save resource"} aria-pressed={bookmarked} onClick={() => requireStudent(() => bookmark.mutate({ resourceId: resource.id }))} disabled={bookmark.isPending} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-200">{bookmarked ? <BookmarkCheck size={17} className="fill-indigo-100 text-indigo-700 dark:fill-indigo-900 dark:text-indigo-300" /> : <Bookmark size={17} />}</button></div></div>
+    <div className="relative mt-5"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-indigo-700 dark:text-indigo-300">{resource.resourceTypeName}</p><h3 className="mt-2 line-clamp-2 font-display text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{resource.title}</h3><p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-gray-300">{resource.description || `${resource.subjectName} · ${resource.studyYearLabel}`}</p></div>
+    <div className="relative mt-5 flex flex-wrap gap-2 text-[11px] font-medium text-slate-600 dark:text-gray-300"><span className="rounded-md bg-slate-100 px-2 py-1 dark:bg-gray-700">{resource.branchCode}</span><span className="rounded-md bg-slate-100 px-2 py-1 dark:bg-gray-700">{resource.subjectCode}</span><span className="rounded-md bg-slate-100 px-2 py-1 dark:bg-gray-700">{resource.semesterLabel}</span></div>
+    <p className="relative mt-4 text-xs font-medium text-slate-500 dark:text-gray-300">{formatUploadTimestamp(resource.createdAt)}</p>
+    <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-gray-700"><span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-gray-300"><Eye size={14} /> {resource.viewCount} views</span><button type="button" onClick={() => requireStudent(() => helpfulVote.mutate({ resourceId: resource.id }))} disabled={helpfulVote.isPending} aria-pressed={helpful} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60 dark:text-gray-300 dark:hover:bg-rose-950/45 dark:hover:text-rose-200"><Heart size={14} className={helpful ? "fill-rose-500 text-rose-500" : ""} />Helpful {helpfulCount}</button></div>
+    <div className="relative mt-3 flex items-center justify-between">{resource.mimeType === "application/pdf" ? <button type="button" onClick={openPdf} disabled={isViewing} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 transition hover:text-indigo-900 disabled:opacity-45 dark:text-indigo-300 dark:hover:text-indigo-200">{isViewing ? "Preparing viewer…" : <>Open <ArrowUpRight size={15} /></>}</button> : <Link href={`/resource/${resource.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 transition duration-300 group-hover:gap-2 group-hover:text-indigo-900 dark:text-indigo-300 dark:group-hover:text-indigo-200">Open <ArrowUpRight size={15} /></Link>}<Link href={`/resource/${resource.slug}`} className="text-xs font-semibold text-slate-600 transition hover:text-indigo-700 dark:text-gray-300 dark:hover:text-indigo-300">Details</Link></div>
+    <PdfViewerDialog open={Boolean(viewer)} onOpenChange={open => { if (!open) setViewer(null); }} viewer={viewer} />
+  </article>;
 }
 
-export function ResourceEmpty({ label = "No approved resources are available yet." }: { label?: string }) {
-  return <div className="glass-surface col-span-full rounded-2xl border border-dashed border-slate-300/90 px-6 py-12 text-center"><Bookmark className="mx-auto text-slate-300" size={25} /><p className="mt-3 font-medium text-slate-700">{label}</p><p className="mt-1 text-sm text-slate-500">Newly approved resources will appear here automatically.</p></div>;
-}
+export function ResourceEmpty({ label = "No approved resources are available yet." }: { label?: string }) { return <div className="glass-surface col-span-full rounded-2xl border border-dashed border-slate-300/90 px-6 py-12 text-center dark:border-gray-700 dark:bg-gray-800"><Bookmark className="mx-auto text-slate-300 dark:text-gray-600" size={25} /><p className="mt-3 font-medium text-slate-700 dark:text-white">{label}</p><p className="mt-1 text-sm text-slate-500 dark:text-gray-300">Newly approved resources will appear here automatically.</p></div>; }

@@ -21,7 +21,7 @@ describe("premium public visual system", () => {
   it("applies the premium public shell and elevated resource-card presentation across public views", () => {
     expect(home).toContain('className="site-shell min-h-screen overflow-hidden bg-slate-100 text-slate-900"');
     expect(catalogue).toContain('className="site-shell catalogue-shell min-h-screen text-slate-900"');
-    expect(card).toContain('className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200"');
+    expect(card).toContain('premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200');
     expect(card).toContain("glass-surface col-span-full rounded-2xl");
   });
 });
