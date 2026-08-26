@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createAnnouncement, createBranch, createLocalTeamMember, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, listAnnouncementsForManagement, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, listTeamMembers, publishAnnouncement, removeAnnouncement, removeResource, resolveReport, reviewResource, updateAnnouncement, updateFooterDisclaimer, updateInstitutionRole, updateTeamMemberRole } from "../db";
+import { createAnnouncement, createBranch, createLocalTeamMember, createSubject, getAcademicTaxonomy, getAdminDashboard, getPendingResourcePreview, getRequireLoginForDownloads, listAnnouncementsForManagement, listApprovedResourcesForManagement, listManagedUsers, listPendingResources, listReportsForManagement, listTeamMembers, publishAnnouncement, removeAnnouncement, removeResource, resolveReport, reviewResource, updateAnnouncement, updateFooterDisclaimer, updateInstitutionRole, updateRequireLoginForDownloads, updateTeamMemberRole } from "../db";
 import { hashLocalPassword } from "../localAuth";
 import { assertCapability } from "../permissions";
 import { protectedProcedure, router } from "../_core/trpc";
@@ -81,6 +81,15 @@ export const managementRouter = router({
     assertCapability(ctx.user.institutionRole, "settingsManage");
     await updateFooterDisclaimer(ctx.user.id, input.value);
     return { success: true };
+  }),
+  downloadAccessPolicy: protectedProcedure.query(({ ctx }) => {
+    assertCapability(ctx.user.institutionRole, "settingsManage");
+    return getRequireLoginForDownloads().then(requireLogin => ({ requireLogin }));
+  }),
+  updateDownloadAccessPolicy: protectedProcedure.input(z.object({ requireLogin: z.boolean() })).mutation(async ({ input, ctx }) => {
+    assertCapability(ctx.user.institutionRole, "settingsManage");
+    await updateRequireLoginForDownloads(ctx.user.id, input.requireLogin);
+    return { success: true, requireLogin: input.requireLogin };
   }),
   storageStatus: protectedProcedure.query(async ({ ctx }) => {
     assertCapability(ctx.user.institutionRole, "settingsManage");

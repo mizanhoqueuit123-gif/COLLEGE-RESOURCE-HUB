@@ -36,6 +36,8 @@ describe("management authorization", () => {
     const caller = appRouter.createCaller(studentContext());
     await expect(caller.management.dashboard()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.updateFooterDisclaimer({ value: "This is a sufficiently long test disclaimer that must not reach the data layer." })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.downloadAccessPolicy()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.updateDownloadAccessPolicy({ requireLogin: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("denies a student access to the approval queue", async () => {
@@ -57,6 +59,8 @@ describe("management authorization", () => {
     await expect(caller.management.approvedResources()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.announcements()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.createAnnouncement({ title: "Test announcement", summary: "A sufficiently descriptive test announcement.", body: "A sufficiently descriptive test announcement.", isPublished: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.downloadAccessPolicy()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.updateDownloadAccessPolicy({ requireLogin: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it.each(["local_admin", "contributor"] as const)("denies %s management, approval, removal, settings, and team-member actions", async institutionRole => {
@@ -67,6 +71,8 @@ describe("management authorization", () => {
     await expect(caller.management.announcements()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.teamMembers()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.management.createTeamMember({ name: "Forbidden Member", email: "forbidden@example.edu", password: "A sufficiently-long password", role: "contributor" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.downloadAccessPolicy()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.management.updateDownloadAccessPolicy({ requireLogin: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.system.notifyOwner({ title: "Forbidden", content: "Local team accounts cannot access generic administrator actions." })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

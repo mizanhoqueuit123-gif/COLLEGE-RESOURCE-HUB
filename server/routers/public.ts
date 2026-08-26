@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getAcademicTaxonomy, getPublicHomeData, getPublicResourceBySlug, listPublicResources, recordResourceEvent, toggleBookmark } from "../db";
+import { getAcademicTaxonomy, getPublicHomeData, getPublicResourceBySlug, getPublicResourceDownload, getRequireLoginForDownloads, listPublicResources, recordResourceEvent, toggleBookmark } from "../db";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 
 const filters = z.object({
@@ -28,6 +28,14 @@ export const publicRouter = router({
     const resource = await getPublicResourceBySlug(input.slug);
     if (!resource) throw new TRPCError({ code: "NOT_FOUND", message: "Approved resource not found." });
     return resource;
+  }),
+  downloadAccessPolicy: publicProcedure.query(async () => ({ requireLogin: await getRequireLoginForDownloads() })),
+  signedDownload: publicProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input }) => {
+    try {
+      return await getPublicResourceDownload(input.resourceId);
+    } catch (error) {
+      throw new TRPCError({ code: "FORBIDDEN", message: error instanceof Error ? error.message : "Public download is unavailable." });
+    }
   }),
   recordView: publicProcedure.input(z.object({ resourceId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
     const recorded = await recordResourceEvent(input.resourceId, "view", ctx.user?.id);

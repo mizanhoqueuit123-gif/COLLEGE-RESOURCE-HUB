@@ -93,6 +93,14 @@ export async function publishAnnouncement(actorId: number, id: number, isPublish
   return rows[0];
 }
 export async function updateFooterDisclaimer(actorId: number, value: string) { await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('footer_disclaimer',${value},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`; await writeAuditLog(actorId, "settings.footer_disclaimer_updated", "setting", "footer_disclaimer"); }
+export async function getRequireLoginForDownloads() {
+  const rows = await getSupabaseSql()`SELECT value FROM settings WHERE key='require_login_for_downloads' LIMIT 1`;
+  return rows[0]?.value !== "false";
+}
+export async function updateRequireLoginForDownloads(actorId: number, requireLogin: boolean) {
+  await getSupabaseSql()`INSERT INTO settings (key,value,updated_by) VALUES ('require_login_for_downloads',${requireLogin ? "true" : "false"},${actorId}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by`;
+  await writeAuditLog(actorId, "settings.download_login_policy_updated", "setting", "require_login_for_downloads", { requireLogin });
+}
 export async function writeAuditLog(actorId: number | undefined, action: string, entityType: string, entityId?: string, detail?: Record<string, unknown>) { await getSupabaseSql()`INSERT INTO audit_logs (actor_id,action,entity_type,entity_id,detail) VALUES (${actorId ?? null},${action},${entityType},${entityId ?? null},${JSON.stringify(detail ?? null)}::jsonb)`; }
 
 export async function getStudentDashboard(userId: number) {
@@ -160,6 +168,15 @@ export async function getSignedResourceDownload(userId: number, resourceId: numb
   const rows = await getSupabaseSql()`SELECT file_key AS "fileKey",file_name AS "fileName" FROM resources WHERE id=${resourceId} AND status='approved' AND visibility='public' LIMIT 1`;
   if (!rows[0]) throw new Error("Approved resource not found.");
   await recordResourceEvent(resourceId, "download", userId);
+  if (rows[0].fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(rows[0].fileKey.slice("external:".length)), fileName: rows[0].fileName };
+  return { url: await createPrivateDownloadUrl(rows[0].fileKey, rows[0].fileName), fileName: rows[0].fileName };
+}
+
+export async function getPublicResourceDownload(resourceId: number) {
+  if (await getRequireLoginForDownloads()) throw new Error("Login is required to download this resource.");
+  const rows = await getSupabaseSql()`SELECT file_key AS "fileKey",file_name AS "fileName" FROM resources WHERE id=${resourceId} AND status='approved' AND visibility='public' LIMIT 1`;
+  if (!rows[0]) throw new Error("Approved resource not found.");
+  await recordResourceEvent(resourceId, "download", undefined);
   if (rows[0].fileKey.startsWith("external:")) return { url: validateExternalResourceUrl(rows[0].fileKey.slice("external:".length)), fileName: rows[0].fileName };
   return { url: await createPrivateDownloadUrl(rows[0].fileKey, rows[0].fileName), fileName: rows[0].fileName };
 }

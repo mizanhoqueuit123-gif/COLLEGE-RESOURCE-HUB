@@ -8,11 +8,16 @@ const login = readFileSync(resolve(import.meta.dirname, "../client/src/const.ts"
 const oauth = readFileSync(resolve(import.meta.dirname, "./_core/oauth.ts"), "utf8");
 const server = readFileSync(resolve(import.meta.dirname, "./_core/index.ts"), "utf8");
 const client = readFileSync(resolve(import.meta.dirname, "../client/src/main.tsx"), "utf8");
+const globalSettings = readFileSync(resolve(import.meta.dirname, "../client/src/components/GlobalSettings.tsx"), "utf8");
 
 describe("authentication navigation and protected resource UI", () => {
   it("renders a live mobile profile state, preserves a safe return route, and explains guest PDF access", () => {
     expect(home).toContain("<HeaderAccount loading={loading} user={user} logout={logout} mobile");
     expect(home).toContain("user.email || user.name || \"Profile\"");
+    expect(home).toContain("DropdownMenuTrigger");
+    expect(home).toContain("Open account menu");
+    expect(home).toContain("My Dashboard");
+    expect(home).toContain("Upload Notes");
     expect(login).toContain("returnTo?: string");
     expect(login).toContain("safeReturnTo");
     expect(oauth).toContain("getSafeReturnTo");
@@ -21,6 +26,10 @@ describe("authentication navigation and protected resource UI", () => {
     expect(resourceDetail).toContain("Please log in to view or download resources.");
     expect(resourceDetail).toContain("<AlertDialog");
     expect(resourceDetail).toContain("signedDownload.mutate");
+    expect(resourceDetail).toContain("downloadAccessPolicy.useQuery");
+    expect(resourceDetail).toContain("publicSignedDownload.mutate");
+    expect(globalSettings).toContain("Require Login for Downloads");
+    expect(globalSettings).toContain("updateDownloadAccessPolicy.useMutation");
   });
 
   it("installs targeted login, search, upload rate limits and CSRF guards", () => {

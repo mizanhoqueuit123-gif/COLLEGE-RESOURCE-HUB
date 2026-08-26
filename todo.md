@@ -128,3 +128,9 @@
 - [x] Restrict resource preview and download access to authenticated users, with clear guest login guidance.
 - [x] Add focused login, search, and upload rate limiting and verify CSRF protections on state-changing requests.
 - [x] Add automated coverage and live verification for mobile login state, protected resource access, and traffic-abuse safeguards.
+- [x] Audit persisted platform settings, signed download delivery, current dashboard settings UI, and public navigation/footer components.
+- [x] Add a Super Admin-controlled persisted “Require Login for Downloads” setting and enforce either authenticated-only or public signed downloads accordingly.
+- [x] Add a Global Settings dashboard switch with clear status feedback for the download-access policy.
+- [x] Add visible Upload Notes/Contribute links in the navbar and footer that take users directly to the dashboard submission workflow.
+- [x] Replace the public navbar email label with an accessible avatar dropdown containing account details, My Dashboard, and Logout.
+- [x] Add regression coverage and live verification for both download policy modes and the public contribution/profile navigation.
