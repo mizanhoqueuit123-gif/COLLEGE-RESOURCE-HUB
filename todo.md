@@ -327,3 +327,6 @@
 - [x] Add lightweight approved-note matching and safe datasheet-search or material-request actions when relevant local notes are unavailable.
 - [x] Present universal technical study breakdowns and resource-availability states safely in the live scanner result card without image storage.
 - [x] Add regression coverage and validate live results, local-note matching, missing-material actions, non-persistence, TypeScript, build, and platform tests before publishing.
+- [x] Preserve the live scanner result and close the request dialog smoothly after a successful missing-material request.
+- [x] Reveal an instant live-Gemini study card with working principle, pin guidance, and practical lab uses when no approved local PDF exists.
+- [x] Add focused coverage and validate the scanner request-success study flow, type safety, build, and platform tests before publishing.

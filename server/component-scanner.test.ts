@@ -11,6 +11,7 @@ import { getAcademicContext, getAcademicResourceHref } from "../client/src/lib/c
 const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
 const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
 const scannerPage = readFileSync(resolve(import.meta.dirname, "../client/src/pages/ComponentScanner.tsx"), "utf8");
+const materialRequestDialog = readFileSync(resolve(import.meta.dirname, "../client/src/components/public/MaterialRequestDialog.tsx"), "utf8");
 const scannerRouter = readFileSync(resolve(import.meta.dirname, "../server/routers/componentScanner.ts"), "utf8");
 const server = readFileSync(resolve(import.meta.dirname, "../server/_core/index.ts"), "utf8");
 const welcome = readFileSync(resolve(import.meta.dirname, "../client/src/components/WelcomeOverlay.tsx"), "utf8");
@@ -232,6 +233,18 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Request Notes for this Component");
     expect(scannerPage).toContain("Search official datasheet");
     expect(scannerPage).toContain("MaterialRequestDialog");
+    expect(scannerPage).toContain("const [materialRequestSent, setMaterialRequestSent] = useState(false);");
+    expect(scannerPage).toContain('aria-label="Instant AI Study Breakdown"');
+    expect(scannerPage).toContain("Instant AI Study Breakdown");
+    expect(scannerPage).toContain("Your request is sent—continue studying now.");
+    expect(scannerPage).toContain("This guide is derived from the live Gemini scan already shown above; no second image analysis or stored scan record is created.");
+    expect(scannerPage).toContain("Working principle");
+    expect(scannerPage).toContain("Pin configuration");
+    expect(scannerPage).toContain("Practical lab uses");
+    expect(scannerPage).toContain("onRequestSubmitted={() => setMaterialRequestSent(true)}");
+    expect(scannerPage).toContain("!hasLocalNotes && materialRequestSent");
+    expect(materialRequestDialog).toContain("onRequestSubmitted?: () => void");
+    expect(materialRequestDialog).toContain("onOpenChange(false); onRequestSubmitted?.();");
     expect(scannerPage).toContain("Academic Curriculum Match");
     expect(scannerPage).toContain("Target B.Tech year");
     expect(scannerPage).toContain("Relevant practical experiment");
