@@ -330,3 +330,7 @@
 - [x] Preserve the live scanner result and close the request dialog smoothly after a successful missing-material request.
 - [x] Reveal an instant live-Gemini study card with working principle, pin guidance, and practical lab uses when no approved local PDF exists.
 - [x] Add focused coverage and validate the scanner request-success study flow, type safety, build, and platform tests before publishing.
+- [x] Audit all scanner-result, missing-material, and live-study paths for scan-flow database reads and writes.
+- [x] Remove scan-flow resource lookups and material-request persistence while retaining clear stateless next-step guidance.
+- [x] Keep live Gemini analysis and the complete technical study breakdown in browser memory only until refresh or exit.
+- [x] Add regression coverage and validate zero scan-related database access, TypeScript, build, scanner layout, and platform tests before publishing.
