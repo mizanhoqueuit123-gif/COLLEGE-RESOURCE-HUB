@@ -28,6 +28,10 @@ const mockResult = {
   visibleDetails: [{ label: "Visible marking", value: "BC547" }],
   pinGuidance: [{ pin: "Verify package orientation", function: "Confirm the manufacturer datasheet pinout before wiring." }],
   technicalOrGeneralDetails: "An NPN transistor uses a small base current to control collector-emitter current.",
+  advantages: ["Low-cost general-purpose switching and amplification."],
+  limitations: ["Exact maximum ratings depend on the manufacturer datasheet."],
+  realWorldUses: ["Small-signal amplifier and logic-level switching stages."],
+  integrationContext: "Use with a current-limiting base resistor in a low-voltage control or amplifier circuit.",
   referenceSearchTerm: "BC547 transistor datasheet",
   verificationSteps: ["Compare the printed marking with the manufacturer datasheet."],
   safetyNote: "Power the circuit off and verify the datasheet before wiring.",
@@ -68,6 +72,10 @@ describe("AI component scanner", () => {
       visibleDetails: ["TO-92 package", "BC547B marking"],
       pinGuidance: "Confirm the exact manufacturer datasheet before wiring the package leads.",
       technicalOrGeneralDetails: "The B suffix commonly indicates a gain classification.",
+      advantages: ["Useful for low-power switching."],
+      limitations: ["Not suitable for high-power loads without a driver stage."],
+      realWorldUses: ["Signal amplification."],
+      integrationContext: "Bias the base through a resistor in an amplifier stage.",
       referenceSearchTerm: "BC547B manufacturer datasheet",
       verificationSteps: ["Read the full part marking."],
       safetyNote: "Verify package orientation before applying power.",
@@ -94,13 +102,17 @@ describe("AI component scanner", () => {
       visibleDetails: [{ label: "Package", value: "TO-92" }],
       pinGuidance: [{ pin: "Output", function: "Analog temperature signal" }],
     });
-    fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: "Identified object: BC547 transistor\nDescription: A small-signal transistor in a TO-92 package.\nConfidence: high\nPins: Verify the exact datasheet lead order." }] } }] }) });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: "Identified object: BC547 transistor\nDescription: A small-signal transistor in a TO-92 package.\nConfidence: high\nPins: Verify the exact datasheet lead order.\nAdvantages: Low cost switching\nLimitations: Check the power rating\nReal-world uses: Small signal amplification\nCircuit integration: Use a base resistor in a common-emitter stage" }] } }] }) });
     await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
       analysisSource: "ai",
       objectCategory: "electronics",
       title: "BC547 transistor",
       confidence: "high",
       pinGuidance: [{ pin: "Pinout guidance", function: "Verify the exact datasheet lead order." }],
+      advantages: ["Low cost switching"],
+      limitations: ["Check the power rating"],
+      realWorldUses: ["Small signal amplification"],
+      integrationContext: "Use a base resistor in a common-emitter stage",
     });
   });
 
@@ -148,6 +160,9 @@ describe("AI component scanner", () => {
     expect(scannerRouter).toContain("GEMINI_API_KEY");
     expect(scannerRouter).toContain("extractJsonRecord");
     expect(scannerRouter).toContain("mapReadableGeminiText");
+    expect(scannerRouter).toContain("technicalPoints");
+    expect(scannerRouter).toContain("realWorldUses");
+    expect(scannerRouter).toContain("integrationContext");
     expect(scannerRouter).toContain("withoutMarkdownFences");
     expect(scannerRouter).toContain(".output(componentAnalysis)");
     expect(scannerRouter).not.toContain("invokeLLM");
@@ -207,6 +222,16 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Quick note:");
     expect(scannerPage).toContain("primaryUseLine");
     expect(scannerPage).toContain("Technical reference notes");
+    expect(scannerPage).toContain("Universal technical breakdown");
+    expect(scannerPage).toContain("Advantages");
+    expect(scannerPage).toContain("Limitations");
+    expect(scannerPage).toContain("Practical real-world uses");
+    expect(scannerPage).toContain("Circuit / operational context");
+    expect(scannerPage).toContain("Related UIT study materials");
+    expect(scannerPage).toContain("No approved college PDF currently matches this component.");
+    expect(scannerPage).toContain("Request Notes for this Component");
+    expect(scannerPage).toContain("Search official datasheet");
+    expect(scannerPage).toContain("MaterialRequestDialog");
     expect(scannerPage).toContain("Academic Curriculum Match");
     expect(scannerPage).toContain("Target B.Tech year");
     expect(scannerPage).toContain("Relevant practical experiment");

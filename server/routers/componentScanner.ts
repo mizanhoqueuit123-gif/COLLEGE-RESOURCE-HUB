@@ -24,6 +24,10 @@ const componentAnalysis = z.object({
   visibleDetails: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(260) })).min(1).max(6),
   pinGuidance: z.array(z.object({ pin: z.string().trim().min(1).max(80), function: z.string().trim().min(1).max(240) })).max(20),
   technicalOrGeneralDetails: z.string().trim().min(1).max(1000),
+  advantages: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
+  limitations: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
+  realWorldUses: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
+  integrationContext: z.string().trim().min(1).max(700),
   referenceSearchTerm: z.string().trim().min(1).max(180),
   verificationSteps: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
   safetyNote: z.string().trim().min(1).max(300),
@@ -48,6 +52,16 @@ function boundedText(value: unknown, fallback: string, max: number) {
 function textList(value: unknown, limit: number, maxLength: number) {
   if (!Array.isArray(value)) return [];
   return value.map(item => boundedText(item, "", maxLength)).filter(Boolean).slice(0, limit);
+}
+
+function technicalPoints(value: unknown, fallback: string, limit = 4) {
+  const arrayPoints = textList(value, limit, 260);
+  if (arrayPoints.length) return arrayPoints;
+  if (typeof value === "string") {
+    const stringPoints = value.split(/\n|[;•]/).map(point => boundedText(point.replace(/^[-*\d.)\s]+/, ""), "", 260)).filter(Boolean).slice(0, limit);
+    if (stringPoints.length) return stringPoints;
+  }
+  return [fallback];
 }
 
 function normalizedConfidence(value: unknown): "high" | "medium" | "low" {
@@ -136,7 +150,16 @@ function mapReadableGeminiText(text: string): UnknownRecord {
   const title = labelledLine(lines, /^(?:title|identified(?:\s+object)?|object|component)\s*[:\-]\s*/i) || lines[0] || "Gemini visual analysis";
   const description = labelledLine(lines, /^(?:summary|description|analysis)\s*[:\-]\s*/i) || lines.filter(line => line !== lines[0]).join(" ") || lines[0] || "Gemini returned a readable visual response.";
   const details = lines.filter(line => !/^(?:title|identified(?:\s+object)?|object|component|summary|description|analysis|confidence|type|category|pin(?:out|s)?|safety)\s*[:\-]/i.test(line)).slice(0, 6);
-  return { title, summary: description, description, visibleDetails: details, details, objectType: labelledLine(lines, /^(?:object\s+type|type)\s*[:\-]\s*/i), confidence: labelledLine(lines, /^confidence\s*[:\-]\s*/i), pinGuidance: labelledLine(lines, /^(?:pin(?:out|s)?|pin\s+guidance)\s*[:\-]\s*/i) };
+  return {
+    title, summary: description, description, visibleDetails: details, details,
+    objectType: labelledLine(lines, /^(?:object\s+type|type)\s*[:\-]\s*/i),
+    confidence: labelledLine(lines, /^confidence\s*[:\-]\s*/i),
+    pinGuidance: labelledLine(lines, /^(?:pin(?:out|s)?|pin\s+guidance)\s*[:\-]\s*/i),
+    advantages: labelledLine(lines, /^(?:advantages?|benefits?|strengths?)\s*[:\-]\s*/i),
+    limitations: labelledLine(lines, /^(?:disadvantages?|limitations?|drawbacks?)\s*[:\-]\s*/i),
+    realWorldUses: labelledLine(lines, /^(?:real[ -]?world uses?|uses?|applications?)\s*[:\-]\s*/i),
+    integrationContext: labelledLine(lines, /^(?:circuit integration|operational context|system context|integration)\s*[:\-]\s*/i),
+  };
 }
 
 function parseObjectAnalysis(text: string) {
@@ -160,6 +183,10 @@ function parseObjectAnalysis(text: string) {
     visibleDetails,
     pinGuidance,
     technicalOrGeneralDetails: boundedText(parsed.technicalOrGeneralDetails ?? parsed.technical_details ?? parsed.generalDetails ?? parsed.details ?? parsed.description, "Consult reliable documentation for exact specifications.", 1000),
+    advantages: technicalPoints(parsed.advantages ?? parsed.benefits ?? parsed.strengths, "No specific advantage was stated in the live analysis.", 4),
+    limitations: technicalPoints(parsed.limitations ?? parsed.disadvantages ?? parsed.drawbacks, "No specific limitation was stated in the live analysis.", 4),
+    realWorldUses: technicalPoints(parsed.realWorldUses ?? parsed.real_world_uses ?? parsed.uses ?? parsed.applications, "No specific application was stated in the live analysis.", 4),
+    integrationContext: boundedText(parsed.integrationContext ?? parsed.integration_context ?? parsed.circuitIntegration ?? parsed.operationalContext ?? parsed.systemContext, "The live analysis did not provide a specific circuit or system context.", 700),
     referenceSearchTerm: boundedText(parsed.referenceSearchTerm ?? parsed.reference_search_term ?? title, title, 180),
     verificationSteps: verificationSteps.length ? verificationSteps : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
     safetyNote: boundedText(parsed.safetyNote ?? parsed.safety_note, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions.", 300),
@@ -196,7 +223,7 @@ async function requestGoogleGeminiVision(imageDataUrl: string, hint: string) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "You are a cautious universal visual-analysis assistant. Analyze electronics, vehicles, plants, devices, or general objects only from visible evidence. Return concise JSON with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, referenceSearchTerm, verificationSteps, and safetyNote. If a field is uncertain, state the uncertainty rather than inventing facts. Never identify people or infer sensitive traits." }] },
+        systemInstruction: { parts: [{ text: "You are a cautious universal visual-analysis assistant for engineering students. Analyze electronics, vehicles, plants, devices, or general objects only from visible evidence. Return concise JSON with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, advantages, limitations, realWorldUses, integrationContext, referenceSearchTerm, verificationSteps, and safetyNote. Advantages, limitations, uses, and integrationContext must be helpful for the identified item; for non-electronic items explain operational or system context rather than a circuit. If a field is uncertain, state the uncertainty rather than inventing facts. Never identify people or infer sensitive traits." }] },
         contents: [{ role: "user", parts: [{ text: `Analyze the uploaded object. ${hint}` }, { inlineData: { mimeType, data: base64Data } }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.15, maxOutputTokens: 3600 },
       }),

@@ -1,4 +1,5 @@
 import DashboardLayout from "@/components/DashboardLayout";
+import { MaterialRequestDialog } from "@/components/public/MaterialRequestDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { getAcademicContext, getAcademicResourceHref } from "@/lib/componentAcademicContext";
 import { trpc } from "@/lib/trpc";
 import { AlertCircle, BookOpenCheck, Camera, CheckCircle2, CircuitBoard, ExternalLink, FileImage, FlaskConical, GraduationCap, ImagePlus, Info, ScanSearch, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -26,6 +27,10 @@ type AnalysisResult = {
   visibleDetails: Array<{ label: string; value: string }>;
   pinGuidance: Array<{ pin: string; function: string }>;
   technicalOrGeneralDetails: string;
+  advantages: string[];
+  limitations: string[];
+  realWorldUses: string[];
+  integrationContext: string;
   referenceSearchTerm: string;
   verificationSteps: string[];
   safetyNote: string;
@@ -59,6 +64,11 @@ function normalizePins(value: unknown) {
   }).filter(pin => pin.pin && pin.function).slice(0, 20);
 }
 
+function normalizeTechnicalPoints(value: unknown, fallback: string) {
+  const points = Array.isArray(value) ? value.map(point => textValue(point, "", 260)).filter(Boolean).slice(0, 4) : typeof value === "string" ? value.split(/\n|[;•]/).map(point => textValue(point.replace(/^[-*\d.)\s]+/, ""), "", 260)).filter(Boolean).slice(0, 4) : [];
+  return points.length ? points : [fallback];
+}
+
 /** Converts a successful live scanner result into the exact, fully renderable result-card shape. */
 function normalizeLiveScannerResult(value: unknown): AnalysisResult {
   if (!isRecord(value) || value.analysisSource !== "ai") throw new Error("The live analyzer did not return a usable result.");
@@ -78,6 +88,10 @@ function normalizeLiveScannerResult(value: unknown): AnalysisResult {
     visibleDetails: normalizeDetails(value.visibleDetails ?? value.details, summary),
     pinGuidance: objectCategory === "electronics" ? normalizePins(value.pinGuidance ?? value.pins ?? value.pinout) : [],
     technicalOrGeneralDetails: textValue(value.technicalOrGeneralDetails ?? value.details ?? value.description, summary, 1000),
+    advantages: normalizeTechnicalPoints(value.advantages ?? value.benefits ?? value.strengths, "No item-specific advantage was included in the live analysis."),
+    limitations: normalizeTechnicalPoints(value.limitations ?? value.disadvantages ?? value.drawbacks, "No item-specific limitation was included in the live analysis."),
+    realWorldUses: normalizeTechnicalPoints(value.realWorldUses ?? value.real_world_uses ?? value.uses ?? value.applications, "No item-specific use was included in the live analysis."),
+    integrationContext: textValue(value.integrationContext ?? value.integration_context ?? value.circuitIntegration ?? value.operationalContext ?? value.systemContext, "The live analysis did not provide a specific circuit or operational context.", 700),
     referenceSearchTerm: textValue(value.referenceSearchTerm, title, 180),
     verificationSteps: verificationSteps.length ? verificationSteps : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
     safetyNote: textValue(value.safetyNote, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions.", 300),
@@ -167,9 +181,13 @@ function primaryUseLine(result: AnalysisResult) {
 
 function ResultPanel({ result }: { result: AnalysisResult }) {
   const electronicsResult = result.objectCategory === "electronics";
-  const referenceHref = `https://www.google.com/search?q=${encodeURIComponent(result.referenceSearchTerm)}`;
+  const referenceHref = `https://www.google.com/search?q=${encodeURIComponent(`${result.referenceSearchTerm} official datasheet`)}`;
   const primaryUse = primaryUseLine(result);
   const academicContext = electronicsResult ? getAcademicContext({ title: result.title, objectType: result.objectType, summary: result.summary, details: result.technicalOrGeneralDetails }) : null;
+  const relatedMaterialsInput = useMemo(() => ({ query: (academicContext?.resourceQuery || result.referenceSearchTerm || result.title).slice(0, 80), branchSlug: electronicsResult ? "aeie" : undefined, page: 1, pageSize: 3, order: "recent" as const }), [academicContext?.resourceQuery, electronicsResult, result.referenceSearchTerm, result.title]);
+  const relatedMaterials = trpc.public.resources.useQuery(relatedMaterialsInput, { staleTime: 60_000, refetchOnWindowFocus: false });
+  const [requestOpen, setRequestOpen] = useState(false);
+  const hasLocalNotes = Boolean(relatedMaterials.data?.items.length);
 
   return <div aria-live="polite">
     <div className="mb-5 flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
@@ -208,6 +226,19 @@ function ResultPanel({ result }: { result: AnalysisResult }) {
       <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><BookOpenCheck size={15} />{electronicsResult ? "Technical reference notes" : "Reference notes"}</p>
       <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-gray-200">{result.technicalOrGeneralDetails}</p>
     </div>
+    <section aria-label="Universal technical breakdown" className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-950/20">
+      <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-indigo-700 dark:text-indigo-200"><Sparkles size={15} />Universal technical breakdown</p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <TechnicalList title="Advantages" icon={<CheckCircle2 className="text-emerald-600 dark:text-emerald-300" size={16} />} points={result.advantages} />
+        <TechnicalList title="Limitations" icon={<AlertCircle className="text-amber-600 dark:text-amber-300" size={16} />} points={result.limitations} />
+        <TechnicalList title="Practical real-world uses" icon={<BookOpenCheck className="text-indigo-600 dark:text-indigo-300" size={16} />} points={result.realWorldUses} />
+        <div className="rounded-xl border border-indigo-100 bg-white/85 p-3 dark:border-indigo-900 dark:bg-gray-900/80"><p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><CircuitBoard className="text-indigo-600 dark:text-indigo-300" size={16} />Circuit / operational context</p><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-gray-300">{result.integrationContext}</p></div>
+      </div>
+    </section>
+    <section aria-label="Related college materials" className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><BookOpenCheck size={15} />Related UIT study materials</p>
+      {relatedMaterials.isLoading ? <p className="mt-3 text-sm text-slate-600 dark:text-gray-300">Checking approved college notes…</p> : hasLocalNotes ? <div className="mt-3 grid gap-2">{relatedMaterials.data?.items.slice(0, 3).map(resource => <a key={resource.id} href={`/resource/${encodeURIComponent(resource.slug)}`} className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:border-indigo-800 dark:hover:bg-indigo-950/35"><span className="min-w-0 truncate">{resource.title}</span><ExternalLink className="shrink-0 text-indigo-600 dark:text-indigo-300" size={15} /></a>)}</div> : <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-gray-700 dark:bg-gray-800"><p className="text-sm font-semibold text-slate-800 dark:text-white">No approved college PDF currently matches this component.</p><p className="mt-1 text-sm leading-6 text-slate-600 dark:text-gray-300">The live Gemini technical breakdown above remains available for study. You can request notes or check a manufacturer reference.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => setRequestOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"><BookOpenCheck size={16} />Request Notes for this Component</button><a href={referenceHref} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-900 dark:bg-gray-900 dark:text-indigo-200 dark:hover:bg-indigo-950/35"><ExternalLink size={16} />Search official datasheet</a></div></div>}
+    </section>
     {academicContext ? <section aria-label="Academic Curriculum Match" className="mt-5 rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-indigo-50 p-4 shadow-sm dark:border-cyan-900 dark:from-cyan-950/30 dark:via-gray-900 dark:to-indigo-950/30">
       <div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-200"><GraduationCap size={19} /></span><div><p className="text-xs font-bold uppercase tracking-[.14em] text-cyan-800 dark:text-cyan-200">Academic Curriculum Match</p><h3 className="mt-1 font-semibold text-slate-900 dark:text-white">B.Tech AEIE component relevance.</h3><p className="mt-2 text-sm leading-6 text-slate-700 dark:text-gray-200">{academicContext.focus}</p></div></div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-cyan-100 bg-white/80 p-3 dark:border-cyan-900/70 dark:bg-gray-900/80"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-cyan-800 dark:text-cyan-200">Target B.Tech year</p><p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{academicContext.targetYear}</p><p className="mt-1 text-xs text-slate-600 dark:text-gray-300">{academicContext.targetSemester} · {academicContext.programme}</p></div><div className="rounded-xl border border-cyan-100 bg-white/80 p-3 dark:border-cyan-900/70 dark:bg-gray-900/80"><p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-cyan-800 dark:text-cyan-200"><FlaskConical size={14} />Relevant practical experiment</p><p className="mt-1 text-sm leading-6 text-slate-700 dark:text-gray-200">{academicContext.practicalExperiment}</p></div></div>
@@ -220,7 +251,12 @@ function ResultPanel({ result }: { result: AnalysisResult }) {
       <p className="mt-3 border-t border-amber-200 pt-3 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:text-amber-200">{result.safetyNote}</p>
     </div>
     <a href={referenceHref} target="_blank" rel="noreferrer" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"><BookOpenCheck size={17} />Search reliable references<ExternalLink size={15} /></a>
+    <MaterialRequestDialog open={requestOpen} onOpenChange={setRequestOpen} initialValues={{ title: `${result.title} study notes`, subjectName: academicContext?.subjects[0]?.subject || result.objectType, details: `Requested from the Component Scanner for: ${result.title}.` }} />
   </div>;
+}
+
+function TechnicalList({ title, icon, points }: { title: string; icon: ReactNode; points: string[] }) {
+  return <div className="rounded-xl border border-indigo-100 bg-white/85 p-3 dark:border-indigo-900 dark:bg-gray-900/80"><p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">{icon}{title}</p><ul className="mt-2 grid gap-1.5 text-sm leading-5 text-slate-600 dark:text-gray-300">{points.map((point, index) => <li className="flex gap-2" key={`${title}-${index}`}><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />{point}</li>)}</ul></div>;
 }
 
 /** Authenticated universal scanner. Native pickers and analysis preparation keep all images transient and out of persistent storage. */

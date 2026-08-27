@@ -322,3 +322,8 @@
 - [x] Extend static component mappings with target B.Tech year, named subjects, and relevant lab-manual or practical experiment titles.
 - [x] Replace the generic learning context with an Academic Curriculum Match section and a working “View College Notes for this Component” action.
 - [x] Add regression coverage and validate concrete curriculum data, notes linking, no-image-storage behavior, TypeScript, build, and platform tests before publishing.
+- [x] Audit scanner response fields, approved-resource querying, and material-request routing for lightweight missing-study-material handling.
+- [x] Extend live Gemini scanner results with validated universal advantages, limitations, real-world uses, and circuit or operational context.
+- [x] Add lightweight approved-note matching and safe datasheet-search or material-request actions when relevant local notes are unavailable.
+- [x] Present universal technical study breakdowns and resource-availability states safely in the live scanner result card without image storage.
+- [x] Add regression coverage and validate live results, local-note matching, missing-material actions, non-persistence, TypeScript, build, and platform tests before publishing.
