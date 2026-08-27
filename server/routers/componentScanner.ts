@@ -3,6 +3,7 @@ import { invokeLLM } from "../_core/llm";
 import { protectedProcedure, router } from "../_core/trpc";
 
 const MAX_ANALYSIS_PAYLOAD_CHARS = 6_800_000;
+const ANALYSIS_TIMEOUT_MS = 18_000;
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const objectCategories = ["electronics", "vehicle", "plant", "device", "general", "uncertain"] as const;
 
@@ -60,6 +61,22 @@ function parseObjectAnalysis(text: string) {
   return componentAnalysis.parse({ ...parsed, analysisSource: "ai" });
 }
 
+function withAnalysisTimeout<T>(task: Promise<T>, timeoutMs = ANALYSIS_TIMEOUT_MS) {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Vision analysis timed out")), timeoutMs);
+    task.then(
+      value => {
+        clearTimeout(timeout);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timeout);
+        reject(error);
+      },
+    );
+  });
+}
+
 function fallbackAnalysis(hint?: string) {
   const normalizedHint = hint?.toLowerCase() ?? "";
   const base = {
@@ -80,7 +97,7 @@ export const componentScannerRouter = router({
   analyze: protectedProcedure.input(componentScanInput).mutation(async ({ input }) => {
     const hint = input.hint ? `The user supplied this optional context: “${input.hint}”. Treat it as unverified context only.` : "No optional context was supplied.";
     try {
-      const response = await invokeLLM({
+      const response = await withAnalysisTimeout(invokeLLM({
         model: "gemini-3-flash-preview",
         maxTokens: 2600,
         response_format: { type: "json_schema", json_schema: componentAnalysisSchema },
@@ -88,7 +105,7 @@ export const componentScannerRouter = router({
           { role: "system", content: "You are a cautious universal visual-analysis assistant. Analyze an electronic component, car, plant, device, or general object only from visible evidence. Return the required schema exactly. Set objectCategory to electronics, vehicle, plant, device, general, or uncertain. visibleDetails must describe visual evidence or explicitly say what is unreadable. Use pinGuidance only for electronics with readable, supportable package/pin information; otherwise return an empty array. technicalOrGeneralDetails can explain general specifications, operation, or history but must not invent precise make, model, year, owner, location, ratings, pinout, or datasheet facts. Never identify people or infer sensitive traits. For unclear images, use title 'Uncertain object', category 'uncertain', and low confidence. Treat the user hint as unverified. For vehicles, do not claim a precise model/year without clear badge evidence and do not infer vehicle history. For plants, do not claim edible, medicinal, or toxic status. Always direct the user to verify through reliable official or expert references and include a practical safety note." },
           { role: "user", content: [{ type: "text", text: `Analyze the uploaded object. ${hint}` }, { type: "image_url", image_url: { url: input.imageDataUrl, detail: "high" } }] },
         ],
-      });
+      }));
       const content = response.choices[0]?.message.content;
       return parseObjectAnalysis(content ? contentText(content) : "");
     } catch {

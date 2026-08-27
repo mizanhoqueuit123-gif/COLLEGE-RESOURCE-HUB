@@ -76,6 +76,36 @@ function categoryLabel(category: "electronics" | "vehicle" | "plant" | "device" 
   return ({ electronics: "Electronics", vehicle: "Vehicle", plant: "Plant", device: "Device", general: "General object", uncertain: "Uncertain" } as const)[category];
 }
 
+type FallbackResult = {
+  analysisSource: "fallback";
+  objectCategory: "electronics" | "vehicle" | "plant" | "device" | "general" | "uncertain";
+  title: string;
+  objectType: string;
+  confidence: "low";
+  summary: string;
+  visibleDetails: Array<{ label: string; value: string }>;
+  pinGuidance: Array<{ pin: string; function: string }>;
+  technicalOrGeneralDetails: string;
+  referenceSearchTerm: string;
+  verificationSteps: string[];
+  safetyNote: string;
+};
+
+function clientFallback(hint: string): FallbackResult {
+  const normalizedHint = hint.toLowerCase();
+  const base = { analysisSource: "fallback" as const, confidence: "low" as const, safetyNote: "This fallback is not a verified image identification. Verify facts through reliable official or expert sources before acting." };
+  if (normalizedHint.includes("bc547") || normalizedHint.includes("transistor")) return { ...base, objectCategory: "electronics", title: "Transistor reference guide — not photo-verified", objectType: "Unverified electronic component", summary: "Live analysis was unavailable. This is a low-confidence learning guide based only on the supplied context, not an identification of the image.", visibleDetails: [{ label: "What to check", value: "Read every package marking and include a straight-on view of the leads." }], pinGuidance: [{ pin: "Pinout", function: "Do not assume the pin order. Compare the exact marking and package orientation with its manufacturer datasheet." }], technicalOrGeneralDetails: "Transistor families can look similar but have different lead orders and electrical limits. Use only the exact manufacturer documentation for wiring and ratings.", referenceSearchTerm: "transistor package marking manufacturer datasheet", verificationSteps: ["Read the complete body marking.", "Confirm the package orientation.", "Verify pin order with a datasheet before applying power."] };
+  if (/(car|vehicle|automobile|sedan|suv|truck)/.test(normalizedHint)) return { ...base, objectCategory: "vehicle", title: "Vehicle reference guide — not photo-verified", objectType: "Unverified road vehicle", summary: "Live analysis was unavailable. This is a low-confidence general vehicle guide based only on the supplied context, not an identification of the image, make, model, or history.", visibleDetails: [{ label: "What to check", value: "Look for manufacturer and model badges, body style, and official specification labels." }], pinGuidance: [], technicalOrGeneralDetails: "Vehicle specifications vary by make, model, year, market, and options. Use official manufacturer materials or authorized records for factual details.", referenceSearchTerm: "vehicle make model official specifications", verificationSteps: ["Record every visible badge.", "Compare against official model materials.", "Use authorized sources for vehicle history or registration details."] };
+  return { ...base, objectCategory: "general", title: "General object reference guide — not photo-verified", objectType: "Unverified object", summary: "Live analysis was unavailable. This structured guide is shown so the scan remains usable, but it does not identify the selected image.", visibleDetails: [{ label: "Helpful next image", value: "Show readable labels, distinctive features, and the full object in even lighting." }], pinGuidance: [], technicalOrGeneralDetails: "A reliable identification needs enough visible context to compare against trustworthy references. Avoid safety-critical decisions from an unverified image result.", referenceSearchTerm: "object visible marking reliable reference", verificationSteps: ["Take a clear front and back image.", "Include labels and identifying marks.", "Compare with reliable official or expert references."] };
+}
+
+function withClientTimeout<T>(task: Promise<T>, timeoutMs = 22_000) {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Analysis request timed out")), timeoutMs);
+    task.then(value => { clearTimeout(timeout); resolve(value); }, error => { clearTimeout(timeout); reject(error); });
+  });
+}
+
 /** Authenticated universal scanner. Native pickers and analysis preparation keep all images transient and out of persistent storage. */
 export default function ComponentScanner() {
   usePageMeta({ title: "Universal Object Scanner | UIT Resource Hub", description: "Analyze visible electronics, vehicles, plants, devices, and general objects with cautious AI guidance.", noIndex: true });
@@ -85,6 +115,7 @@ export default function ComponentScanner() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [hint, setHint] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [fallbackResult, setFallbackResult] = useState<FallbackResult | null>(null);
   const scan = trpc.componentScanner.analyze.useMutation();
 
   useEffect(() => {
@@ -105,6 +136,7 @@ export default function ComponentScanner() {
 
   const selectFile = (nextFile: File | null) => {
     setFormError(null);
+    setFallbackResult(null);
     scan.reset();
     if (!nextFile) return;
     if (nextFile.type && !supportedTypes.includes(nextFile.type)) {
@@ -118,10 +150,12 @@ export default function ComponentScanner() {
 
   const openCameraPicker = () => {
     setFormError(null);
+    setFallbackResult(null);
     cameraInput.current?.click();
   };
   const openGalleryPicker = () => {
     setFormError(null);
+    setFallbackResult(null);
     uploadInput.current?.click();
   };
   const analyze = async () => {
@@ -132,9 +166,16 @@ export default function ComponentScanner() {
       return;
     }
     setFormError(null);
+    setFallbackResult(null);
     try {
       const imageDataUrl = await prepareImageForAnalysis(file);
-      await scan.mutateAsync({ imageDataUrl, hint: hint.trim() || undefined });
+      try {
+        await withClientTimeout(scan.mutateAsync({ imageDataUrl, hint: hint.trim() || undefined }));
+      } catch {
+        scan.reset();
+        setFallbackResult(clientFallback(hint));
+        toast.info("Live analysis is unavailable. Showing a safe fallback reference guide instead.");
+      }
       releaseSelectedImage();
     } catch (error) {
       const message = friendlyAnalysisError(error);
@@ -146,10 +187,11 @@ export default function ComponentScanner() {
     releaseSelectedImage();
     setHint("");
     setFormError(null);
+    setFallbackResult(null);
     scan.reset();
   };
 
-  const result = scan.data;
+  const result = fallbackResult ?? scan.data;
   const referenceHref = result ? `https://www.google.com/search?q=${encodeURIComponent(result.referenceSearchTerm)}` : "#";
   const electronicsResult = result?.objectCategory === "electronics";
 

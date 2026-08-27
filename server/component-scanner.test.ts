@@ -72,6 +72,8 @@ describe("AI component scanner", () => {
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
     expect(scannerRouter).toContain("protectedProcedure");
     expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS");
+    expect(scannerRouter).toContain("ANALYSIS_TIMEOUT_MS = 18_000");
+    expect(scannerRouter).toContain("withAnalysisTimeout");
     expect(scannerRouter).toContain("universal_object_analysis");
     expect(scannerRouter).toContain('objectCategory: "vehicle"');
     expect(scannerRouter).not.toContain("MAX_IMAGE_BYTES");
@@ -96,6 +98,10 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Use device camera");
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).toContain("friendlyAnalysisError");
+    expect(scannerPage).toContain("withClientTimeout");
+    expect(scannerPage).toContain("clientFallback");
+    expect(scannerPage).toContain("setFallbackResult(clientFallback(hint))");
+    expect(scannerPage).toContain("fallbackResult ?? scan.data");
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
     expect(scannerPage).toContain("Fallback reference guide:");
     expect(scannerPage).toContain("Universal Object &amp; Component Scanner");

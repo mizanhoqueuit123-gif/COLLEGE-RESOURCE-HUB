@@ -256,3 +256,7 @@
 - [x] Update the scanner page to present universal results and clearly distinguish electronics pin guidance from general-object information.
 - [x] Add robust no-persistence fallback guidance for common electronics, vehicles, plants, devices, and unknown objects when live analysis fails.
 - [x] Add regression coverage and validate universal scanner behavior, native inputs, no-storage guarantees, existing features, type safety, and production build.
+- [x] Audit live scanner model configuration, invocation behavior, fallback coverage, and native camera/gallery input wiring without exposing credentials.
+- [x] Normalize provider errors, timeouts, malformed output, and unavailable credentials into structured successful fallback analysis results.
+- [x] Extend fallback coverage for electronics, vehicles, and general objects while retaining a professional result card and zero-persistence handling.
+- [x] Add regression coverage and validate scanner fallbacks, native inputs, existing AEIE/upload/navigation flows, type safety, and production build.
