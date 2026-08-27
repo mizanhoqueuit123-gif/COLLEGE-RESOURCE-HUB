@@ -14,6 +14,7 @@ const scannerRouter = readFileSync(resolve(import.meta.dirname, "../server/route
 const server = readFileSync(resolve(import.meta.dirname, "../server/_core/index.ts"), "utf8");
 const welcome = readFileSync(resolve(import.meta.dirname, "../client/src/components/WelcomeOverlay.tsx"), "utf8");
 const pwaPrompt = readFileSync(resolve(import.meta.dirname, "../client/src/components/PwaInstallPrompt.tsx"), "utf8");
+const assistantWidget = readFileSync(resolve(import.meta.dirname, "../client/src/components/AcademicChatWidget.tsx"), "utf8");
 
 const validImage = `data:image/png;base64,${"A".repeat(160)}`;
 const mockResult = {
@@ -67,6 +68,18 @@ describe("AI component scanner", () => {
       objectCategory: "vehicle",
       title: "Vehicle reference guide — not photo-verified",
     });
+    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
+    await expect(caller.analyze({ imageDataUrl: validImage, fileName: "resistor-network.jpg" })).resolves.toMatchObject({
+      analysisSource: "fallback",
+      objectCategory: "electronics",
+      title: "Resistor reference guide — not photo-verified",
+    });
+    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
+    await expect(caller.analyze({ imageDataUrl: validImage, fileName: "ic-lm358-board.png" })).resolves.toMatchObject({
+      analysisSource: "fallback",
+      objectCategory: "electronics",
+      title: "IC reference guide — not photo-verified",
+    });
   });
 
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
@@ -101,7 +114,8 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("friendlyAnalysisError");
     expect(scannerPage).toContain("withClientTimeout");
     expect(scannerPage).toContain("clientFallback");
-    expect(scannerPage).toContain("setFallbackResult(clientFallback(hint))");
+    expect(scannerPage).toContain("setFallbackResult(clientFallback(hint, file.name))");
+    expect(scannerPage).toContain("fileName: file.name");
     expect(scannerPage).toContain("fallbackResult ?? scan.data");
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
     expect(scannerPage).toContain("Fallback reference guide:");
@@ -111,6 +125,11 @@ describe("AI component scanner", () => {
     expect(scannerPage).not.toContain("MediaStream");
     expect(scannerPage).not.toContain("Live device camera preview");
     expect(scannerPage).not.toContain("GEMINI_API_KEY");
+    expect(scannerPage).toContain("pb-28 sm:pb-10");
+    expect(scannerPage).toContain("touch-manipulation");
+    expect(assistantWidget).toContain("useLocation");
+    expect(assistantWidget).toContain('location.startsWith("/component-scanner")');
+    expect(assistantWidget).toContain("return null;");
     expect(welcome).toContain("sessionStorage.getItem(storageKey)");
   });
 

@@ -263,3 +263,7 @@
 - [x] Audit the scanner hidden-input and mobile touch event path without changing analysis, storage, authentication, or navigation behavior.
 - [x] Make camera and upload controls directly activate standard native image inputs with a no-capture gallery/file-manager fallback for blocked mobile capture.
 - [x] Add regression coverage and validate touch-safe picker activation, native input markup, existing scanner flows, type safety, and production build.
+- [x] Audit fixed assistant UI positioning, scanner picker-control spacing, and fallback classification inputs without changing existing features.
+- [x] Reserve clear mobile touch space and stacking behavior so fixed assistant UI cannot obstruct scanner camera or upload controls.
+- [x] Expand local scanner fallback guides using image filename and optional context signals for common electronics, vehicles, and general objects.
+- [x] Add regression coverage and validate mobile control access, structured fallback results, existing AEIE/upload/navigation behavior, type safety, and production build.
