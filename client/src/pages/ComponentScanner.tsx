@@ -3,8 +3,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { getAcademicContext, getAcademicResourceHref } from "@/lib/componentAcademicContext";
 import { trpc } from "@/lib/trpc";
-import { AlertCircle, BookOpenCheck, Camera, CheckCircle2, CircuitBoard, ExternalLink, FileImage, ImagePlus, Info, ScanSearch, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
+import { AlertCircle, BookOpenCheck, Camera, CheckCircle2, CircuitBoard, ExternalLink, FileImage, FlaskConical, GraduationCap, ImagePlus, Info, ScanSearch, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -168,6 +169,7 @@ function ResultPanel({ result }: { result: AnalysisResult }) {
   const electronicsResult = result.objectCategory === "electronics";
   const referenceHref = `https://www.google.com/search?q=${encodeURIComponent(result.referenceSearchTerm)}`;
   const primaryUse = primaryUseLine(result);
+  const academicContext = electronicsResult ? getAcademicContext({ title: result.title, objectType: result.objectType, summary: result.summary, details: result.technicalOrGeneralDetails }) : null;
 
   return <div aria-live="polite">
     <div className="mb-5 flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
@@ -206,6 +208,12 @@ function ResultPanel({ result }: { result: AnalysisResult }) {
       <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><BookOpenCheck size={15} />{electronicsResult ? "Technical reference notes" : "Reference notes"}</p>
       <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-gray-200">{result.technicalOrGeneralDetails}</p>
     </div>
+    {academicContext ? <section aria-label="B.Tech learning context" className="mt-5 rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-indigo-50 p-4 shadow-sm dark:border-cyan-900 dark:from-cyan-950/30 dark:via-gray-900 dark:to-indigo-950/30">
+      <div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-200"><GraduationCap size={19} /></span><div><p className="text-xs font-bold uppercase tracking-[.14em] text-cyan-800 dark:text-cyan-200">B.Tech learning context</p><h3 className="mt-1 font-semibold text-slate-900 dark:text-white">Where this fits in AEIE study.</h3><p className="mt-2 text-sm leading-6 text-slate-700 dark:text-gray-200">{academicContext.focus}</p></div></div>
+      <div className="mt-4 flex flex-wrap gap-2">{academicContext.subjects.map(item => <span className="rounded-full border border-cyan-200 bg-white px-2.5 py-1 text-xs font-semibold text-cyan-800 dark:border-cyan-900 dark:bg-gray-900 dark:text-cyan-200" key={`${item.semester}-${item.subject}`}>{item.semester.replace("Semester ", "Sem ")} · {item.subject}</span>)}</div>
+      <div className="mt-4 rounded-xl border border-cyan-100 bg-white/80 p-3 text-sm leading-6 text-slate-700 dark:border-cyan-900/70 dark:bg-gray-900/80 dark:text-gray-200"><p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-cyan-800 dark:text-cyan-200"><FlaskConical size={15} />Lab connection</p><p className="mt-1">{academicContext.labUse}</p></div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2"><a href={getAcademicResourceHref(academicContext.resourceQuery)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-800"><BookOpenCheck size={17} />Find related UIT materials</a><a href="/aeie-hub" className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-200 bg-white px-4 py-3 text-sm font-semibold text-cyan-800 transition hover:bg-cyan-50 dark:border-cyan-900 dark:bg-gray-900 dark:text-cyan-200 dark:hover:bg-cyan-950/30"><GraduationCap size={17} />Explore AEIE Study Hub</a></div>
+    </section> : null}
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
       <p className="flex gap-2 text-sm font-semibold text-amber-950 dark:text-amber-100"><Info className="mt-0.5 shrink-0" size={17} />Verify before acting</p>
       <ul className="mt-3 grid gap-2 text-sm leading-6 text-amber-900 dark:text-amber-100">{result.verificationSteps.map(step => <li className="flex gap-2" key={step}><CheckCircle2 className="mt-1 shrink-0 text-amber-600 dark:text-amber-300" size={15} />{step}</li>)}</ul>

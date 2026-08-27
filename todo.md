@@ -314,3 +314,7 @@
 - [x] Add a responsive floating command assistant with typed input, visible navigation/toggle command chips, and supported-browser voice recognition.
 - [x] Connect instant local commands to navigation and safe panel actions without affecting the live Gemini scanner or existing academic chat flow.
 - [x] Add regression coverage and validate command responsiveness, voice fallback, TypeScript, build, and full platform behavior before publishing.
+- [x] Audit scanner result data, existing B.Tech curriculum resources, and catalogue filtering for a lightweight academic mapping design.
+- [x] Create a static component-to-syllabus mapping without storing scan images, image history, or additional raw scan data.
+- [x] Present relevant semesters, subjects, lab applications, and direct catalogue links in the live scanner result card.
+- [x] Add regression coverage and validate academic mapping, resource links, no-image-storage behavior, TypeScript, build, and platform tests before publishing.

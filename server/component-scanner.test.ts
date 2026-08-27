@@ -6,6 +6,7 @@ const fetchMock = vi.hoisted(() => vi.fn());
 vi.stubGlobal("fetch", fetchMock);
 
 import { componentAnalysis, componentScanInput, componentScannerRouter } from "./routers/componentScanner";
+import { getAcademicContext, getAcademicResourceHref } from "../client/src/lib/componentAcademicContext";
 
 const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
 const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
@@ -103,6 +104,18 @@ describe("AI component scanner", () => {
     });
   });
 
+  it("maps identified engineering components to lightweight B.Tech study context and direct UIT catalogue links", () => {
+    const transistor = getAcademicContext({ title: "BC547 NPN transistor", objectType: "BJT", summary: "A small signal transistor.", details: "TO-92" });
+    expect(transistor.subjects).toContainEqual({ semester: "Semester 3", subject: "Analog Electronics & Circuits" });
+    expect(transistor.subjects).toContainEqual({ semester: "Semester 5", subject: "Power & Industrial Electronics" });
+    expect(transistor.labUse).toContain("pinout");
+
+    const sensor = getAcademicContext({ title: "LM35 temperature sensor", objectType: "Temperature sensor", summary: "Analogue sensor", details: "TO-92" });
+    expect(sensor.subjects).toContainEqual({ semester: "Semester 3", subject: "Sensors & Transducers" });
+    expect(sensor.subjects).toContainEqual({ semester: "Semester 4", subject: "Industrial Instrumentation" });
+    expect(getAcademicResourceHref(sensor.resourceQuery)).toBe("/resources?branch=aeie&scope=branch&q=Sensors+Transducers");
+  });
+
   it("returns a safe explicit gateway error when no live Gemini response exists, while mapping readable text instead of inventing a fallback", async () => {
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     fetchMock.mockRejectedValueOnce(new Error("upstream unavailable: secret response body"));
@@ -190,6 +203,10 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Quick note:");
     expect(scannerPage).toContain("primaryUseLine");
     expect(scannerPage).toContain("Technical reference notes");
+    expect(scannerPage).toContain("B.Tech learning context");
+    expect(scannerPage).toContain("Find related UIT materials");
+    expect(scannerPage).toContain("getAcademicContext");
+    expect(scannerPage).toContain("getAcademicResourceHref");
     expect(scannerPage).toContain('aria-label="Key takeaways"');
     expect(scannerPage).toContain("Universal Object &amp; Component Scanner");
     expect(scannerPage).toContain("Pin guidance");
