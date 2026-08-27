@@ -218,3 +218,7 @@
 - [x] Add lightweight reduced-motion-aware welcome animation and dynamic greetings with a Welcome, Explorer fallback.
 - [x] Add a static zero-database Getting Started Learn IoT roadmap with ESP32/Arduino milestones, Wokwi simulations, and documentation links.
 - [x] Add regression coverage and verify protected-route authentication behavior remains unchanged across desktop and mobile.
+- [x] Audit existing welcome splash, personalized greeting, route state, and auth flow for safe enhancement points.
+- [x] Replace the generic splash with a first-visit public welcome overlay stored only in browser session state.
+- [x] Add personalized dashboard and IoT Lab welcome overlays driven solely by the already-loaded client auth user.
+- [x] Add reduced-motion, dismissal, and regression coverage to verify welcome effects do not introduce backend calls or alter authentication.

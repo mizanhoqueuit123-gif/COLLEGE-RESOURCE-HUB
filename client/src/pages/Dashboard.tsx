@@ -11,6 +11,7 @@ import { trpc } from "@/lib/trpc";
 import { formatUploadTimestamp } from "@/lib/formatUploadTimestamp";
 import { getUploadFormValidationError, getUploadTransportErrorMessage } from "@/lib/uploadFormValidation";
 import { welcomeGreeting } from "@/lib/greeting";
+import { WelcomeOverlay } from "@/components/WelcomeOverlay";
 import { AlertCircle, Bookmark, CheckCircle2, Download, ExternalLink, FileClock, FileText, Flag, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -159,7 +160,7 @@ function DashboardContent({ submissionOnly = false }: { submissionOnly?: boolean
     setRemovalTarget({ id: resourceId, title });
   };
 
-  return <DashboardLayout hideAdminNavigation={submissionOnly}><div className="mx-auto max-w-6xl pb-10">
+  return <DashboardLayout hideAdminNavigation={submissionOnly}><WelcomeOverlay storageKey="uit-dashboard-welcome-v2" enabled={Boolean(user)} name={user?.name} eyebrow="Your UIT workspace" title="Welcome back, {name}!" description="Your saved material, contributions, and academic tools are ready for the next step." /><div className="mx-auto max-w-6xl pb-10">
     <section className="welcome-banner rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50 px-5 py-5 shadow-sm dark:border-indigo-900/60 dark:from-indigo-950/45 dark:via-gray-800 dark:to-blue-950/35 sm:px-6"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-300">Your UIT workspace</p><h1 className="mt-2 font-display text-2xl font-semibold text-slate-900 dark:text-white sm:text-3xl">{welcomeGreeting(user?.name)}</h1><p className="mt-2 text-sm text-slate-600 dark:text-gray-300">{submissionOnly ? "Ready to share material for a thoughtful review?" : isSuperAdmin ? "Your platform management tools are ready." : "Your saved materials and contribution tools are ready."}</p></section>
     <div className="mt-7 flex flex-col justify-between gap-4 border-b border-slate-200 pb-7 dark:border-gray-700 sm:flex-row sm:items-end"><div><p className="blueprint-kicker">{submissionOnly ? "Contribution workspace" : isSuperAdmin ? "Platform management" : "Student workspace"}</p><h2 className="mt-2 font-display text-3xl font-semibold text-[#062b6f]">{submissionOnly ? "Share notes with the UIT community." : isSuperAdmin ? "Manage the UIT Resource Hub." : "Keep your academic work moving."}</h2><p className="mt-2 text-sm text-slate-500">{submissionOnly ? "Submit course material for Super Admin review. Only approved resources become public." : isSuperAdmin ? "Review resources, manage platform settings, and publish announcements from one protected workspace." : "Upload course material for review, then follow its approval status here."}</p></div><Link href="/resources"><Button className="bg-[#0b4eb3] hover:bg-[#062b6f]">Explore resources</Button></Link></div>
     {!submissionOnly ? <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat icon={Bookmark} value={student.data?.bookmarks ?? "—"} label="Bookmarks" /><Stat icon={Upload} value={student.data?.uploads ?? "—"} label="My uploads" /><Stat icon={Download} value={student.data?.downloads ?? "—"} label="Downloads" /><Stat icon={Flag} value={student.data?.openReports ?? "—"} label="Open reports" /></section> : null}
