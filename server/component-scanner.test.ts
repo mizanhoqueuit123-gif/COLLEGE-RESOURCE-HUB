@@ -72,37 +72,17 @@ describe("AI component scanner", () => {
     });
   });
 
-  it("returns a clearly labeled safe fallback instead of failing when the provider is unavailable or returns malformed content", async () => {
+  it("returns a safe explicit gateway error instead of inventing a fallback analysis when the provider is unavailable or malformed", async () => {
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
-    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
-    await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).resolves.toMatchObject({
-      analysisSource: "fallback",
-      title: "BC547 reference example — not photo-verified",
-      confidence: "low",
+    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable: secret response body"));
+    await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).rejects.toMatchObject({
+      code: "BAD_GATEWAY",
+      message: "Live visual analysis is temporarily unavailable. Please retry in a moment; your image was not saved.",
     });
     invokeLLM.mockResolvedValueOnce({ choices: [{ message: { content: "not valid structured JSON" } }] });
-    await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
-      analysisSource: "fallback",
-      title: "Uncertain object — fallback guidance",
-      confidence: "low",
-    });
-    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
-    await expect(caller.analyze({ imageDataUrl: validImage, hint: "This is a car" })).resolves.toMatchObject({
-      analysisSource: "fallback",
-      objectCategory: "vehicle",
-      title: "Vehicle reference guide — not photo-verified",
-    });
-    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
-    await expect(caller.analyze({ imageDataUrl: validImage, fileName: "resistor-network.jpg" })).resolves.toMatchObject({
-      analysisSource: "fallback",
-      objectCategory: "electronics",
-      title: "Resistor reference guide — not photo-verified",
-    });
-    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
-    await expect(caller.analyze({ imageDataUrl: validImage, fileName: "ic-lm358-board.png" })).resolves.toMatchObject({
-      analysisSource: "fallback",
-      objectCategory: "electronics",
-      title: "IC reference guide — not photo-verified",
+    await expect(caller.analyze({ imageDataUrl: validImage })).rejects.toMatchObject({
+      code: "BAD_GATEWAY",
+      message: "Live visual analysis is temporarily unavailable. Please retry in a moment; your image was not saved.",
     });
   });
 
@@ -112,7 +92,11 @@ describe("AI component scanner", () => {
     expect(scannerRouter).toContain("ANALYSIS_TIMEOUT_MS = 18_000");
     expect(scannerRouter).toContain("withAnalysisTimeout");
     expect(scannerRouter).toContain("universal_object_analysis");
-    expect(scannerRouter).toContain('objectCategory: "vehicle"');
+    expect(scannerRouter).toContain('model: "gemini-3-flash-preview"');
+    expect(scannerRouter).toContain('code: "BAD_GATEWAY"');
+    expect(scannerRouter).toContain("your image was not saved");
+    expect(scannerRouter).not.toContain("fallbackAnalysis");
+    expect(scannerRouter).toContain('"vehicle"');
     expect(scannerRouter).not.toContain("MAX_IMAGE_BYTES");
     expect(scannerPage).toContain("prepareImageForAnalysis");
     expect(scannerPage).toContain("INITIAL_MAX_ANALYSIS_DIMENSION");
@@ -140,12 +124,14 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).toContain("friendlyAnalysisError");
     expect(scannerPage).toContain("withClientTimeout");
-    expect(scannerPage).toContain("clientFallback");
-    expect(scannerPage).toContain("setFallbackResult(clientFallback(hint, file.name))");
     expect(scannerPage).toContain("fileName: file.name");
-    expect(scannerPage).toContain("fallbackResult ?? scan.data");
+    expect(scannerPage).toContain("const result = scan.data as AnalysisResult | undefined;");
+    expect(scannerPage).not.toContain("clientFallback");
+    expect(scannerPage).not.toContain("setFallbackResult");
+    expect(scannerPage).not.toContain("fallbackResult ?? scan.data");
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
-    expect(scannerPage).toContain("Fallback reference guide:");
+    expect(scannerPage).not.toContain("Fallback reference guide:");
+    expect(scannerPage).toContain("Live Gemini visual analysis:");
     expect(scannerPage).toContain("Universal Object &amp; Component Scanner");
     expect(scannerPage).toContain("Pin guidance");
     expect(scannerPage).not.toContain("navigator.mediaDevices.getUserMedia");

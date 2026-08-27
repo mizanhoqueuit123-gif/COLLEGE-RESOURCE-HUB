@@ -275,3 +275,7 @@
 - [x] Run bounded live server-side scanner and provider checks with a representative image to isolate any remaining execution gap.
 - [x] Correct valid-provider payload or response handling so live Gemini output reaches the scanner before fallback behavior.
 - [x] Add regression coverage and validate live scanner output, fallback boundaries, existing features, type safety, and production build.
+- [x] Audit scanner fallback branches, server-side Gemini invocation, real-result rendering, and safe user-visible failure messaging.
+- [x] Remove automatic fallback result rendering so scanner analyses use only the protected server-side Gemini route.
+- [x] Preserve clear safe provider diagnostics without exposing credentials, raw upstream responses, or sensitive transport details.
+- [x] Run a bounded live Gemini image check and regression validation for real-result rendering, failure visibility, existing flows, and production build.
