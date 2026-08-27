@@ -247,3 +247,7 @@
 - [x] Replace the live stream controls with native mobile camera and gallery inputs, including a dependable native-camera fallback.
 - [x] Normalize HTML or other non-JSON analysis failures into a clear, persistent scanner error message.
 - [x] Add regression coverage and validate native picker behavior, safe failure handling, existing features, type safety, and production build.
+- [x] Audit the scanner AI response path, structured-output parsing, safe fallback boundaries, and native picker wiring without exposing credentials.
+- [x] Normalize visual-analysis provider responses and return a clearly labeled safe fallback component result when the provider cannot respond.
+- [x] Verify camera and gallery controls remain standard native image file inputs with direct mobile capture support.
+- [x] Add regression coverage and validate scanner results, fallback behavior, native pickers, existing platform flows, and production build.

@@ -17,6 +17,7 @@ const pwaPrompt = readFileSync(resolve(import.meta.dirname, "../client/src/compo
 
 const validImage = `data:image/png;base64,${"A".repeat(160)}`;
 const mockResult = {
+  analysisSource: "ai",
   partNumber: "BC547",
   componentType: "NPN bipolar junction transistor",
   confidence: "high",
@@ -40,8 +41,24 @@ describe("AI component scanner", () => {
     invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(mockResult) } }] });
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "It may be a BC547" })).resolves.toEqual(mockResult);
-    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 950, response_format: expect.objectContaining({ type: "json_schema" }) }));
+    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 2400, response_format: expect.objectContaining({ type: "json_schema" }) }));
     expect(componentAnalysis.parse(mockResult)).toEqual(mockResult);
+  });
+
+  it("returns a clearly labeled safe fallback instead of failing when the provider is unavailable or returns malformed content", async () => {
+    const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
+    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
+    await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).resolves.toMatchObject({
+      analysisSource: "fallback",
+      partNumber: "BC547 reference example — not photo-verified",
+      confidence: "low",
+    });
+    invokeLLM.mockResolvedValueOnce({ choices: [{ message: { content: "not valid structured JSON" } }] });
+    await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
+      analysisSource: "fallback",
+      partNumber: "Uncertain component — fallback guidance",
+      confidence: "low",
+    });
   });
 
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
@@ -70,6 +87,7 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).toContain("friendlyAnalysisError");
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
+    expect(scannerPage).toContain("Fallback reference guide:");
     expect(scannerPage).not.toContain("navigator.mediaDevices.getUserMedia");
     expect(scannerPage).not.toContain("MediaStream");
     expect(scannerPage).not.toContain("Live device camera preview");
