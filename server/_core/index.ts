@@ -56,7 +56,10 @@ async function startServer() {
     next();
   });
   // Document bytes go directly to short-lived signed storage URLs; API requests carry metadata only.
-  app.use(express.json({ limit: "1mb" }));
+  // Scanner images are transient base64 data URLs, so only that authenticated, rate-limited procedure receives a bounded larger parser.
+  const defaultJsonParser = express.json({ limit: "1mb" });
+  const scannerJsonParser = express.json({ limit: "8mb" });
+  app.use((req, res, next) => (req.path.includes("/api/trpc/componentScanner.analyze") ? scannerJsonParser : defaultJsonParser)(req, res, next));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerStorageProxy(app);
   registerIotHttpRoutes(app);

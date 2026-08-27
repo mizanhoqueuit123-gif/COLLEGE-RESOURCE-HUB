@@ -271,3 +271,7 @@
 - [x] Run a bounded live server-side structured vision check with a representative image and diagnose any output-normalization failure.
 - [x] Repair the dedicated protected scanner analysis path so valid live vision output reaches the client as structured JSON before fallback behavior.
 - [x] Add regression coverage and validate live scanner output, fallback boundaries, existing flows, type safety, and production build.
+- [x] Audit the deployed protected scanner route, image payload, environment configuration boundary, and live-versus-fallback conditions without exposing credentials.
+- [x] Run bounded live server-side scanner and provider checks with a representative image to isolate any remaining execution gap.
+- [x] Correct valid-provider payload or response handling so live Gemini output reaches the scanner before fallback behavior.
+- [x] Add regression coverage and validate live scanner output, fallback boundaries, existing features, type safety, and production build.

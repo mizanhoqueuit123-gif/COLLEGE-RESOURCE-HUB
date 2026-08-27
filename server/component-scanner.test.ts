@@ -124,6 +124,9 @@ describe("AI component scanner", () => {
     expect(scannerRouter).not.toContain("insert(");
     expect(server).toContain("componentScanner.analyze");
     expect(server).toContain("limit: 6");
+    expect(server).toContain('express.json({ limit: "8mb" })');
+    expect(server).toContain('req.path.includes("/api/trpc/componentScanner.analyze")');
+    expect(server).toContain('express.json({ limit: "1mb" })');
     expect(scannerPage).toContain('id="scanner-camera-input" ref={cameraInput} type="file" accept="image/*" capture="environment"');
     expect(scannerPage).toContain('id="scanner-upload-input" ref={uploadInput} type="file" accept="image/*"');
     expect(scannerPage).toContain('capture="environment"');
