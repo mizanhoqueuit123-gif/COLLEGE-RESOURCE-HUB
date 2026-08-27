@@ -211,3 +211,6 @@
 - [x] Implement secure project API-key generation, authenticated IoT project management, hardware telemetry ingestion, and actuator control procedures.
 - [x] Build a protected /iot-lab dashboard with gauge, historical line graph, actuator toggle, and hardware setup guidance.
 - [x] Configure a managed scheduled cleanup for expired telemetry and add tests covering ownership, key authentication, telemetry retention, and UI flows.
+- [x] Audit public header and profile-dropdown navigation patterns for adding protected IoT Lab access.
+- [x] Add responsive IoT Lab links to the public navigation and authenticated account menu without changing route protection.
+- [x] Add regression coverage, verify navigation at desktop and mobile widths, and publish the update.

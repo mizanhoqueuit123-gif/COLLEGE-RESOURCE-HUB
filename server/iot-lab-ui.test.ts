@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
 const layout = readFileSync(resolve(import.meta.dirname, "../client/src/components/DashboardLayout.tsx"), "utf8");
+const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
 const page = readFileSync(resolve(import.meta.dirname, "../client/src/pages/IotLab.tsx"), "utf8");
 const http = readFileSync(resolve(import.meta.dirname, "../server/iotHttp.ts"), "utf8");
 
@@ -11,6 +12,8 @@ describe("IoT Lab user experience and endpoint contracts", () => {
   it("registers a protected IoT Lab navigation route with live gauge, trend, and actuator widgets", () => {
     expect(app).toContain('path={"/iot-lab"}');
     expect(layout).toContain('label: "IoT Lab", path: "/iot-lab"');
+    expect(home).toContain('Link href="/iot-lab"');
+    expect(home).toContain('<Cpu size={16} /> IoT Lab');
     expect(page).toContain("Live gauge");
     expect(page).toContain("24-hour trend");
     expect(page).toContain("Actuator controls");
