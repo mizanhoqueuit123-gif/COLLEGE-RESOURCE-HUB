@@ -201,3 +201,8 @@
 - [x] Remove only the identified dummy resource and any associated test-only storage object or audit records without affecting user content.
 - [x] Enforce pending-only resource creation and Super Admin-exclusive manual approval across all submission paths.
 - [x] Add regression coverage and verify no Signed fidelity verification test record remains in pending or approved public data.
+- [x] Audit current application entry points, public assets, router conventions, and PWA installability requirements.
+- [x] Create a rate-limited, server-only Gemini chat procedure with academic-resource context and a safe unavailable-key response.
+- [x] Add manifest, service worker, install prompt, and public PWA metadata without shipping credentials to the client.
+- [x] Build an accessible floating chatbot widget with local message history, loading and error states, and secure server mutation wiring.
+- [x] Add automated coverage and verify production build, PWA assets, and chatbot fallback before requesting the Gemini API key.

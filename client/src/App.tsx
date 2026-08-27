@@ -1,6 +1,8 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { GlobalCommandPalette } from "@/components/public/GlobalCommandPalette";
+import { AcademicChatWidget } from "@/components/AcademicChatWidget";
+import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -51,6 +53,8 @@ function App() {
           <Toaster />
           <Router />
           <GlobalCommandPalette />
+          <PwaInstallPrompt />
+          <AcademicChatWidget />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

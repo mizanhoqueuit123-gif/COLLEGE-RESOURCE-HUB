@@ -1,5 +1,9 @@
 # External Observation Record
 
+## Gemini academic assistant
+
+On 2026-08-27, the configured server-only Gemini credential successfully authenticated against the official `v1beta/models` endpoint. The returned model list exposed `models/gemini-3.1-flash-lite` with `generateContent` support. The academic assistant uses a server-side `POST` to `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent`, authenticating solely through the `x-goog-api-key` header. The key is not returned to, stored in, or referenced by browser code. The live academic-chat response test passed.
+
 ## GitHub repository
 
 The user-supplied public repository at <https://github.com/mizanhoqueuit123-gif/COLLEGE-RESOURCE-HUB> was inspected on 2026-08-24. GitHub reported that it is empty and has no default branch, so no reusable source files or Supabase configuration could be imported from it.
