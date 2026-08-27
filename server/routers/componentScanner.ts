@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { invokeLLM } from "../_core/llm";
+import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
 
 const MAX_ANALYSIS_PAYLOAD_CHARS = 6_800_000;
 const ANALYSIS_TIMEOUT_MS = 18_000;
+const GOOGLE_GEMINI_VISION_MODEL = "gemini-3.6-flash";
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const objectCategories = ["electronics", "vehicle", "plant", "device", "general", "uncertain"] as const;
 
@@ -28,34 +28,6 @@ const componentAnalysis = z.object({
   verificationSteps: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
   safetyNote: z.string().trim().min(1).max(300),
 });
-
-const componentAnalysisSchema = {
-  name: "universal_object_analysis",
-  strict: true,
-  schema: {
-    type: "object",
-    properties: {
-      objectCategory: { type: "string", enum: objectCategories },
-      title: { type: "string" },
-      objectType: { type: "string" },
-      confidence: { type: "string", enum: ["high", "medium", "low"] },
-      summary: { type: "string" },
-      visibleDetails: { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"], additionalProperties: false } },
-      pinGuidance: { type: "array", items: { type: "object", properties: { pin: { type: "string" }, function: { type: "string" } }, required: ["pin", "function"], additionalProperties: false } },
-      technicalOrGeneralDetails: { type: "string" },
-      referenceSearchTerm: { type: "string" },
-      verificationSteps: { type: "array", items: { type: "string" } },
-      safetyNote: { type: "string" },
-    },
-    required: ["objectCategory", "title", "objectType", "confidence", "summary", "visibleDetails", "pinGuidance", "technicalOrGeneralDetails", "referenceSearchTerm", "verificationSteps", "safetyNote"],
-    additionalProperties: false,
-  },
-} as const;
-
-function contentText(content: string | Array<unknown>) {
-  if (typeof content === "string") return content;
-  return content.filter((item): item is { type: "text"; text: string } => typeof item === "object" && item !== null && "type" in item && (item as { type?: unknown }).type === "text" && "text" in item && typeof (item as { text?: unknown }).text === "string").map(item => item.text).join("\n");
-}
 
 function textValue(value: unknown, fallback = "") {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -132,41 +104,57 @@ function parseObjectAnalysis(text: string) {
   });
 }
 
-function withAnalysisTimeout<T>(task: Promise<T>, timeoutMs = ANALYSIS_TIMEOUT_MS) {
-  return new Promise<T>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Vision analysis timed out")), timeoutMs);
-    task.then(
-      value => {
-        clearTimeout(timeout);
-        resolve(value);
-      },
-      error => {
-        clearTimeout(timeout);
-        reject(error);
-      },
-    );
-  });
+function extractImageBytes(imageDataUrl: string) {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(imageDataUrl);
+  if (!match) throw new TRPCError({ code: "BAD_REQUEST", message: "Use a JPG, PNG, or WebP image." });
+  return { mimeType: match[1], base64Data: match[2] };
 }
 
-/** Authenticated, no-persistence visual analysis endpoint for electronics and general objects. */
+function readGeminiText(payload: unknown) {
+  const data = payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> };
+  return data.candidates?.flatMap(candidate => candidate.content?.parts ?? []).map(part => textValue(part.text)).filter(Boolean).join("\n") || "";
+}
+
+function safeGeminiError(message: string) {
+  return new TRPCError({ code: "BAD_GATEWAY", message });
+}
+
+async function requestGoogleGeminiVision(imageDataUrl: string, hint: string) {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Live Google Gemini visual analysis is not configured. Ask the platform administrator to add GEMINI_API_KEY." });
+  const { mimeType, base64Data } = extractImageBytes(imageDataUrl);
+  let response: Response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GOOGLE_GEMINI_VISION_MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "You are a cautious universal visual-analysis assistant. Analyze electronics, vehicles, plants, devices, or general objects only from visible evidence. Return JSON only with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, referenceSearchTerm, verificationSteps, and safetyNote. visibleDetails may be a string array or {label,value} array. pinGuidance may be an empty array, a string, or {pin,function} array and must be used only for electronics with readable, supportable package or pin information. Do not invent precise make, model, year, owner, location, ratings, pinout, datasheet facts, vehicle history, or plant edible, medicinal, or toxic status. Never identify people or infer sensitive traits. For unclear images, use title 'Uncertain object', category 'uncertain', and low confidence. Always include a practical safety note and verification steps." }] },
+        contents: [{ role: "user", parts: [{ text: `Analyze the uploaded object. ${hint}` }, { inlineData: { mimeType, data: base64Data } }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.15, maxOutputTokens: 3600 },
+      }),
+      signal: AbortSignal.timeout(ANALYSIS_TIMEOUT_MS),
+    });
+  } catch {
+    throw safeGeminiError("Live Google Gemini visual analysis could not be reached. Please retry in a moment; your image was not saved.");
+  }
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw safeGeminiError("Live Google Gemini visual analysis did not complete. Please retry in a moment; your image was not saved.");
+  const text = readGeminiText(payload);
+  if (!text) throw safeGeminiError("Live Google Gemini returned no readable analysis. Please retry with a clear, close-up image; your image was not saved.");
+  return text;
+}
+
+/** Authenticated, no-persistence direct Google Gemini Vision endpoint for electronics and general objects. */
 export const componentScannerRouter = router({
   analyze: protectedProcedure.input(componentScanInput).mutation(async ({ input }) => {
-    const fallbackClues = [input.hint, input.fileName].filter(Boolean).join(" ");
-    const hint = fallbackClues ? `The user supplied these unverified clues: “${fallbackClues}”. Treat them as unverified context only.` : "No optional context was supplied.";
+    const clues = [input.hint, input.fileName].filter(Boolean).join(" ");
+    const hint = clues ? `The user supplied these unverified clues: “${clues}”. Treat them as unverified context only.` : "No optional context was supplied.";
     try {
-      const response = await withAnalysisTimeout(invokeLLM({
-        model: "gemini-3-flash-preview",
-        maxTokens: 3200,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: "You are a cautious universal visual-analysis assistant. Analyze an electronic component, car, plant, device, or general object only from visible evidence. Return JSON only with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, referenceSearchTerm, verificationSteps, and safetyNote. visibleDetails may be a string array or {label,value} array. pinGuidance may be an empty array, a string, or {pin,function} array and must be used only for electronics with readable, supportable package/pin information. technicalOrGeneralDetails can explain general specifications, operation, or history but must not invent precise make, model, year, owner, location, ratings, pinout, or datasheet facts. Never identify people or infer sensitive traits. For unclear images, use title 'Uncertain object', category 'uncertain', and low confidence. Treat the user hint as unverified. For vehicles, do not claim a precise model/year without clear badge evidence and do not infer vehicle history. For plants, do not claim edible, medicinal, or toxic status. Always direct the user to verify through reliable official or expert references and include a practical safety note." },
-          { role: "user", content: [{ type: "text", text: `Analyze the uploaded object. ${hint}` }, { type: "image_url", image_url: { url: input.imageDataUrl, detail: "high" } }] },
-        ],
-      }));
-      const content = response.choices[0]?.message.content;
-      return parseObjectAnalysis(content ? contentText(content) : "");
-    } catch {
-      throw new TRPCError({ code: "BAD_GATEWAY", message: "Live visual analysis is temporarily unavailable. Please retry in a moment; your image was not saved." });
+      return parseObjectAnalysis(await requestGoogleGeminiVision(input.imageDataUrl, hint));
+    } catch (error) {
+      if (error instanceof TRPCError) throw error;
+      throw safeGeminiError("Live Google Gemini returned an unreadable analysis. Please retry with a clear, close-up image; your image was not saved.");
     }
   }),
 });

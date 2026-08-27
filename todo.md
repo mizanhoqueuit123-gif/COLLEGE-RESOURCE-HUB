@@ -279,3 +279,10 @@
 - [x] Remove automatic fallback result rendering so scanner analyses use only the protected server-side Gemini route.
 - [x] Preserve clear safe provider diagnostics without exposing credentials, raw upstream responses, or sensitive transport details.
 - [x] Run a bounded live Gemini image check and regression validation for real-result rendering, failure visibility, existing flows, and production build.
+- [x] Verify the server-side Gemini credential boundary and current live vision-model availability without exposing secrets.
+- [x] Run a bounded live scanner diagnostic to determine whether any additional Google Gemini configuration is required.
+- [x] Report the exact required user action, requesting a credential only if the current live server-side Gemini path is demonstrably unavailable.
+- [x] Record the verified direct Google Gemini Vision model and the managed-route failure boundary without exposing any secret.
+- [x] Replace the managed scanner vision call with a direct server-side Google Gemini Vision request using transient image bytes, structured parsing, timeout, and safe errors.
+- [x] Update scanner tests to require the direct Gemini Vision route and no fallback or credential exposure.
+- [x] Validate direct live image analysis, the complete regression suite, production build, and scanner UI before publishing.

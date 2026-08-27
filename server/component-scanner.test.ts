@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const invokeLLM = vi.hoisted(() => vi.fn());
-vi.mock("./_core/llm", () => ({ invokeLLM }));
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.stubGlobal("fetch", fetchMock);
 
 import { componentAnalysis, componentScanInput, componentScannerRouter } from "./routers/componentScanner";
 
@@ -33,23 +33,32 @@ const mockResult = {
 };
 
 describe("AI component scanner", () => {
-  beforeEach(() => invokeLLM.mockReset());
+  beforeEach(() => {
+    fetchMock.mockReset();
+    process.env.GEMINI_API_KEY = "test-server-only-key";
+  });
 
   it("accepts supported image data URLs without an input-file byte restriction", () => {
     expect(componentScanInput.safeParse({ imageDataUrl: validImage }).success).toBe(true);
     expect(componentScanInput.safeParse({ imageDataUrl: `data:image/gif;base64,${"A".repeat(160)}` }).success).toBe(false);
   });
 
-  it("asks the server-side visual model for JSON output and normalizes a valid analysis into the client contract", async () => {
-    invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(mockResult) } }] });
+  it("sends transient image bytes to the direct server-side Google Gemini Vision route and normalizes live JSON into the client contract", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: JSON.stringify(mockResult) }] } }] }) });
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "It may be a BC547" })).resolves.toEqual(mockResult);
-    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 3200, response_format: expect.objectContaining({ type: "json_object" }) }));
+    expect(fetchMock).toHaveBeenCalledWith("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({ "Content-Type": "application/json", "x-goog-api-key": "test-server-only-key" }),
+      body: expect.stringContaining('"inlineData"'),
+    }));
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toContain('"mimeType":"image/png"');
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toContain('"data":"');
     expect(componentAnalysis.parse(mockResult)).toEqual(mockResult);
   });
 
   it("keeps real-provider JSON variants as live AI analysis instead of falling back", async () => {
-    invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({
+    fetchMock.mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       title: "BC547B NPN Transistor",
       objectType: "Bipolar Junction Transistor",
       confidence: 0.99,
@@ -60,7 +69,7 @@ describe("AI component scanner", () => {
       referenceSearchTerm: "BC547B manufacturer datasheet",
       verificationSteps: ["Read the full part marking."],
       safetyNote: "Verify package orientation before applying power.",
-    }) } }] });
+    }) }] } }] }) });
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "TO-92 transistor" })).resolves.toMatchObject({
       analysisSource: "ai",
@@ -74,15 +83,15 @@ describe("AI component scanner", () => {
 
   it("returns a safe explicit gateway error instead of inventing a fallback analysis when the provider is unavailable or malformed", async () => {
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
-    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable: secret response body"));
+    fetchMock.mockRejectedValueOnce(new Error("upstream unavailable: secret response body"));
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).rejects.toMatchObject({
       code: "BAD_GATEWAY",
-      message: "Live visual analysis is temporarily unavailable. Please retry in a moment; your image was not saved.",
+      message: "Live Google Gemini visual analysis could not be reached. Please retry in a moment; your image was not saved.",
     });
-    invokeLLM.mockResolvedValueOnce({ choices: [{ message: { content: "not valid structured JSON" } }] });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: "not valid structured JSON" }] } }] }) });
     await expect(caller.analyze({ imageDataUrl: validImage })).rejects.toMatchObject({
       code: "BAD_GATEWAY",
-      message: "Live visual analysis is temporarily unavailable. Please retry in a moment; your image was not saved.",
+      message: "Live Google Gemini returned an unreadable analysis. Please retry with a clear, close-up image; your image was not saved.",
     });
   });
 
@@ -90,9 +99,13 @@ describe("AI component scanner", () => {
     expect(scannerRouter).toContain("protectedProcedure");
     expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS");
     expect(scannerRouter).toContain("ANALYSIS_TIMEOUT_MS = 18_000");
-    expect(scannerRouter).toContain("withAnalysisTimeout");
-    expect(scannerRouter).toContain("universal_object_analysis");
-    expect(scannerRouter).toContain('model: "gemini-3-flash-preview"');
+    expect(scannerRouter).toContain("AbortSignal.timeout(ANALYSIS_TIMEOUT_MS)");
+    expect(scannerRouter).toContain('responseMimeType: "application/json"');
+    expect(scannerRouter).toContain('GOOGLE_GEMINI_VISION_MODEL = "gemini-3.6-flash"');
+    expect(scannerRouter).toContain("generativelanguage.googleapis.com");
+    expect(scannerRouter).toContain("inlineData");
+    expect(scannerRouter).toContain("GEMINI_API_KEY");
+    expect(scannerRouter).not.toContain("invokeLLM");
     expect(scannerRouter).toContain('code: "BAD_GATEWAY"');
     expect(scannerRouter).toContain("your image was not saved");
     expect(scannerRouter).not.toContain("fallbackAnalysis");
