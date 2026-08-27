@@ -240,3 +240,6 @@
 - [x] Add a permission-aware live device-camera preview with capture, clear recovery feedback, and reliable media-stream cleanup.
 - [x] Refine only relevant spacing and visual hierarchy to reduce scanner and shared-shell clutter without removing working content.
 - [x] Add regression coverage and validate protected features, responsive layout, camera behavior, type safety, and production build.
+- [x] Audit the current scanner click-to-camera handoff and browser permission capabilities without changing existing features.
+- [x] Ensure the camera button invokes the native browser permission request and attaches the approved stream to the live preview immediately.
+- [x] Add regression coverage and validate permission-trigger semantics, camera cleanup, type safety, and production build.

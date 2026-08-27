@@ -60,7 +60,11 @@ describe("AI component scanner", () => {
     expect(server).toContain("limit: 6");
     expect(scannerPage).toContain('capture="environment"');
     expect(scannerPage).toContain("navigator.mediaDevices.getUserMedia");
+    expect(scannerPage).toContain("onClick={cameraOpen ? stopCamera : () => void startCamera()}");
     expect(scannerPage).toContain('facingMode: { ideal: "environment" }');
+    expect(scannerPage).toContain("requestAnimationFrame(() => {");
+    expect(scannerPage).toContain("attachStreamToPreview(node)");
+    expect(scannerPage).toContain("video.srcObject = stream");
     expect(scannerPage).toContain("Live device camera preview");
     expect(scannerPage).toContain("captureCameraFrame");
     expect(scannerPage).toContain("onLoadedMetadata={() => setCameraReady(true)}");
