@@ -82,7 +82,28 @@ describe("AI component scanner", () => {
     });
   });
 
-  it("returns a safe explicit gateway error instead of inventing a fallback analysis when the provider is unavailable or malformed", async () => {
+  it("normalizes fenced JSON aliases and readable raw Gemini text into renderable live analysis", async () => {
+    const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
+    fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ outputText: "```json\n{\"name\":\"LM35 temperature sensor\",\"description\":\"An analog temperature sensor in a TO-92 package.\",\"type\":\"Temperature sensor\",\"confidence\":\"high\",\"details\":{\"Package\":\"TO-92\"},\"pins\":{\"Output\":\"Analog temperature signal\"}}\n```" }) });
+    await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
+      analysisSource: "ai",
+      objectCategory: "electronics",
+      title: "LM35 temperature sensor",
+      summary: "An analog temperature sensor in a TO-92 package.",
+      visibleDetails: [{ label: "Package", value: "TO-92" }],
+      pinGuidance: [{ pin: "Output", function: "Analog temperature signal" }],
+    });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: "Identified object: BC547 transistor\nDescription: A small-signal transistor in a TO-92 package.\nConfidence: high\nPins: Verify the exact datasheet lead order." }] } }] }) });
+    await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
+      analysisSource: "ai",
+      objectCategory: "electronics",
+      title: "BC547 transistor",
+      confidence: "high",
+      pinGuidance: [{ pin: "Pinout guidance", function: "Verify the exact datasheet lead order." }],
+    });
+  });
+
+  it("returns a safe explicit gateway error when no live Gemini response exists, while mapping readable text instead of inventing a fallback", async () => {
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     fetchMock.mockRejectedValueOnce(new Error("upstream unavailable: secret response body"));
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).rejects.toMatchObject({
@@ -90,9 +111,10 @@ describe("AI component scanner", () => {
       message: "Live Google Gemini visual analysis could not be reached. Please retry in a moment; your image was not saved.",
     });
     fetchMock.mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ candidates: [{ content: { parts: [{ text: "not valid structured JSON" }] } }] }) });
-    await expect(caller.analyze({ imageDataUrl: validImage })).rejects.toMatchObject({
-      code: "BAD_GATEWAY",
-      message: "Live Google Gemini returned an unreadable analysis. Please retry with a clear, close-up image; your image was not saved.",
+    await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
+      analysisSource: "ai",
+      title: "not valid structured JSON",
+      objectType: "Visible object or component",
     });
   });
 
@@ -107,6 +129,9 @@ describe("AI component scanner", () => {
     expect(scannerRouter).toContain("generativelanguage.googleapis.com");
     expect(scannerRouter).toContain("inlineData");
     expect(scannerRouter).toContain("GEMINI_API_KEY");
+    expect(scannerRouter).toContain("extractJsonRecord");
+    expect(scannerRouter).toContain("mapReadableGeminiText");
+    expect(scannerRouter).toContain("withoutMarkdownFences");
     expect(scannerRouter).not.toContain("invokeLLM");
     expect(scannerRouter).toContain('code: "BAD_GATEWAY"');
     expect(scannerRouter).toContain("your image was not saved");
@@ -142,6 +167,7 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Use device camera");
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).toContain("friendlyAnalysisError");
+    expect(scannerPage).toContain("unable to transform response from server");
     expect(scannerPage).toContain("withClientTimeout");
     expect(scannerPage).toContain("fileName: file.name");
     expect(scannerPage).toContain("const result = scan.data as AnalysisResult | undefined;");

@@ -29,23 +29,38 @@ const componentAnalysis = z.object({
   safetyNote: z.string().trim().min(1).max(300),
 });
 
-function textValue(value: unknown, fallback = "") {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+type UnknownRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is UnknownRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function textList(value: unknown, limit: number) {
+function cleanText(value: unknown) {
+  if (typeof value !== "string") return "";
+  return value.replace(/\r/g, "").trim();
+}
+
+function boundedText(value: unknown, fallback: string, max: number) {
+  const normalized = cleanText(value).replace(/\s+/g, " ").trim().slice(0, max).trim();
+  return normalized || fallback;
+}
+
+function textList(value: unknown, limit: number, maxLength: number) {
   if (!Array.isArray(value)) return [];
-  return value.map(item => textValue(item)).filter(Boolean).slice(0, limit);
+  return value.map(item => boundedText(item, "", maxLength)).filter(Boolean).slice(0, limit);
 }
 
 function normalizedConfidence(value: unknown): "high" | "medium" | "low" {
   if (typeof value === "number") return value >= 0.75 ? "high" : value >= 0.45 ? "medium" : "low";
-  const text = textValue(value).toLowerCase();
-  return text === "high" || text === "medium" || text === "low" ? text : "medium";
+  const text = boundedText(value, "", 24).toLowerCase();
+  if (text === "high" || text === "medium" || text === "low") return text;
+  if (/\b(?:0\.[89]|9\d%|high)\b/.test(text)) return "high";
+  if (/\b(?:0\.[5-7]|[5-7]\d%|medium|moderate)\b/.test(text)) return "medium";
+  return "medium";
 }
 
 function normalizedCategory(value: unknown, title: string, objectType: string): (typeof objectCategories)[number] {
-  const candidate = textValue(value).toLowerCase();
+  const candidate = boundedText(value, "", 32).toLowerCase();
   if (objectCategories.includes(candidate as (typeof objectCategories)[number])) return candidate as (typeof objectCategories)[number];
   const clues = `${title} ${objectType}`.toLowerCase();
   if (/(transistor|resistor|capacitor|diode|integrated circuit|\bic\b|sensor|microcontroller|arduino|esp32|electronics)/.test(clues)) return "electronics";
@@ -55,52 +70,99 @@ function normalizedCategory(value: unknown, title: string, objectType: string): 
   return "general";
 }
 
-function normalizedVisibleDetails(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.map((item, index) => {
-    if (typeof item === "string") return { label: index === 0 ? "Visible observation" : `Visible observation ${index + 1}`, value: item.trim() };
-    if (typeof item === "object" && item !== null) {
-      const record = item as Record<string, unknown>;
-      return { label: textValue(record.label, `Visible observation ${index + 1}`), value: textValue(record.value, textValue(record.description)) };
-    }
-    return { label: "", value: "" };
-  }).filter(detail => detail.label && detail.value).slice(0, 6);
+function normalizedVisibleDetails(value: unknown, summary: string) {
+  if (typeof value === "string") {
+    const entries = value.split(/\n|[;•]/).map(entry => boundedText(entry.replace(/^[-*\d.)\s]+/, ""), "", 260)).filter(Boolean);
+    if (entries.length) return entries.slice(0, 6).map((entry, index) => ({ label: index === 0 ? "Gemini observation" : `Gemini observation ${index + 1}`, value: entry }));
+  }
+  if (Array.isArray(value)) {
+    const details = value.map((item, index) => {
+      if (typeof item === "string") return { label: index === 0 ? "Visible observation" : `Visible observation ${index + 1}`, value: boundedText(item, "", 260) };
+      if (isRecord(item)) return { label: boundedText(item.label ?? item.name ?? item.key, `Visible observation ${index + 1}`, 80), value: boundedText(item.value ?? item.description ?? item.detail, "", 260) };
+      return { label: "", value: "" };
+    }).filter(detail => detail.label && detail.value).slice(0, 6);
+    if (details.length) return details;
+  }
+  if (isRecord(value)) {
+    const details = Object.entries(value).map(([label, detail]) => ({ label: boundedText(label, "Visible observation", 80), value: boundedText(detail, "", 260) })).filter(detail => detail.value).slice(0, 6);
+    if (details.length) return details;
+  }
+  return [{ label: "Gemini response", value: boundedText(summary, "The model returned a concise visual analysis.", 260) }];
 }
 
 function normalizedPinGuidance(value: unknown) {
-  if (typeof value === "string" && value.trim()) return [{ pin: "Pinout guidance", function: value.trim() }];
-  if (!Array.isArray(value)) return [];
-  return value.map((item, index) => {
-    if (typeof item === "string") return { pin: `Pin guidance ${index + 1}`, function: item.trim() };
-    if (typeof item === "object" && item !== null) {
-      const record = item as Record<string, unknown>;
-      return { pin: textValue(record.pin, `Pin guidance ${index + 1}`), function: textValue(record.function, textValue(record.description)) };
-    }
+  if (typeof value === "string" && cleanText(value)) return [{ pin: "Pinout guidance", function: boundedText(value, "", 240) }];
+  if (Array.isArray(value)) return value.map((item, index) => {
+    if (typeof item === "string") return { pin: `Pin guidance ${index + 1}`, function: boundedText(item, "", 240) };
+    if (isRecord(item)) return { pin: boundedText(item.pin ?? item.name ?? item.label, `Pin guidance ${index + 1}`, 80), function: boundedText(item.function ?? item.description ?? item.value, "", 240) };
     return { pin: "", function: "" };
   }).filter(detail => detail.pin && detail.function).slice(0, 20);
+  if (isRecord(value)) return Object.entries(value).map(([pin, functionDescription]) => ({ pin: boundedText(pin, "Pinout guidance", 80), function: boundedText(functionDescription, "", 240) })).filter(detail => detail.function).slice(0, 20);
+  return [];
+}
+
+function withoutMarkdownFences(text: string) {
+  return text.trim().replace(/^```(?:json|javascript|text)?\s*/i, "").replace(/\s*```$/i, "").trim();
+}
+
+function extractJsonRecord(text: string): UnknownRecord | null {
+  const clean = withoutMarkdownFences(text);
+  const candidates = [clean];
+  const firstBrace = clean.indexOf("{");
+  const lastBrace = clean.lastIndexOf("}");
+  if (firstBrace >= 0 && lastBrace > firstBrace) candidates.push(clean.slice(firstBrace, lastBrace + 1));
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      if (isRecord(parsed)) return parsed;
+    } catch {
+      // A readable Gemini text response is converted below instead of failing the scanner contract.
+    }
+  }
+  return null;
+}
+
+function textLines(text: string) {
+  return withoutMarkdownFences(text).split("\n").map(line => line.replace(/^\s*(?:#{1,6}\s*|[-*•]\s*|\d+[.)]\s*)/, "").trim()).filter(Boolean);
+}
+
+function labelledLine(lines: string[], labels: RegExp) {
+  const line = lines.find(entry => labels.test(entry));
+  return line ? line.replace(labels, "").trim() : "";
+}
+
+function mapReadableGeminiText(text: string): UnknownRecord {
+  const lines = textLines(text);
+  const title = labelledLine(lines, /^(?:title|identified(?:\s+object)?|object|component)\s*[:\-]\s*/i) || lines[0] || "Gemini visual analysis";
+  const description = labelledLine(lines, /^(?:summary|description|analysis)\s*[:\-]\s*/i) || lines.filter(line => line !== lines[0]).join(" ") || lines[0] || "Gemini returned a readable visual response.";
+  const details = lines.filter(line => !/^(?:title|identified(?:\s+object)?|object|component|summary|description|analysis|confidence|type|category|pin(?:out|s)?|safety)\s*[:\-]/i.test(line)).slice(0, 6);
+  return { title, summary: description, description, visibleDetails: details, details, objectType: labelledLine(lines, /^(?:object\s+type|type)\s*[:\-]\s*/i), confidence: labelledLine(lines, /^confidence\s*[:\-]\s*/i), pinGuidance: labelledLine(lines, /^(?:pin(?:out|s)?|pin\s+guidance)\s*[:\-]\s*/i) };
 }
 
 function parseObjectAnalysis(text: string) {
-  const unwrapped = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  const parsed = JSON.parse(unwrapped) as Record<string, unknown>;
-  const title = textValue(parsed.title);
-  if (!title) throw new Error("Vision response did not identify an object");
-  const objectType = textValue(parsed.objectType, "Visible object or component");
-  const visibleDetails = normalizedVisibleDetails(parsed.visibleDetails);
-  const category = normalizedCategory(parsed.objectCategory ?? parsed.category, title, objectType);
+  const readableText = withoutMarkdownFences(text);
+  if (!readableText) throw new Error("Vision response was empty");
+  const parsed = extractJsonRecord(readableText) ?? mapReadableGeminiText(readableText);
+  const title = boundedText(parsed.title ?? parsed.name ?? parsed.identification, "Gemini visual analysis", 110);
+  const objectType = boundedText(parsed.objectType ?? parsed.object_type ?? parsed.type ?? parsed.category, "Visible object or component", 140);
+  const summary = boundedText(parsed.summary ?? parsed.description ?? parsed.analysis, "Gemini returned a concise visual analysis. Verify visible markings before acting.", 800);
+  const category = normalizedCategory(parsed.objectCategory ?? parsed.object_category ?? parsed.category, title, objectType);
+  const visibleDetails = normalizedVisibleDetails(parsed.visibleDetails ?? parsed.visible_details ?? parsed.details ?? parsed.observations ?? parsed.specifications, summary);
+  const pinGuidance = category === "electronics" ? normalizedPinGuidance(parsed.pinGuidance ?? parsed.pin_guidance ?? parsed.pins ?? parsed.pinout) : [];
+  const verificationSteps = textList(parsed.verificationSteps ?? parsed.verification_steps ?? parsed.nextSteps, 4, 260);
   return componentAnalysis.parse({
     analysisSource: "ai",
     objectCategory: category,
     title,
     objectType,
     confidence: normalizedConfidence(parsed.confidence),
-    summary: textValue(parsed.summary, "The analysis returned a visible object reference that should be verified before acting."),
-    visibleDetails: visibleDetails.length ? visibleDetails : [{ label: "Visible evidence", value: "The model returned an identification but no separate visible-detail list." }],
-    pinGuidance: category === "electronics" ? normalizedPinGuidance(parsed.pinGuidance) : [],
-    technicalOrGeneralDetails: textValue(parsed.technicalOrGeneralDetails, textValue(parsed.details, "Consult reliable documentation for exact specifications.")),
-    referenceSearchTerm: textValue(parsed.referenceSearchTerm, `${title} official documentation`),
-    verificationSteps: textList(parsed.verificationSteps, 4).length ? textList(parsed.verificationSteps, 4) : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
-    safetyNote: textValue(parsed.safetyNote, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions."),
+    summary,
+    visibleDetails,
+    pinGuidance,
+    technicalOrGeneralDetails: boundedText(parsed.technicalOrGeneralDetails ?? parsed.technical_details ?? parsed.generalDetails ?? parsed.details ?? parsed.description, "Consult reliable documentation for exact specifications.", 1000),
+    referenceSearchTerm: boundedText(parsed.referenceSearchTerm ?? parsed.reference_search_term ?? title, title, 180),
+    verificationSteps: verificationSteps.length ? verificationSteps : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
+    safetyNote: boundedText(parsed.safetyNote ?? parsed.safety_note, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions.", 300),
   });
 }
 
@@ -111,8 +173,13 @@ function extractImageBytes(imageDataUrl: string) {
 }
 
 function readGeminiText(payload: unknown) {
-  const data = payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> };
-  return data.candidates?.flatMap(candidate => candidate.content?.parts ?? []).map(part => textValue(part.text)).filter(Boolean).join("\n") || "";
+  if (!isRecord(payload)) return "";
+  const topLevelText = [payload.output_text, payload.outputText, payload.text].map(cleanText).filter(Boolean);
+  const candidateText = Array.isArray(payload.candidates) ? payload.candidates.flatMap(candidate => {
+    if (!isRecord(candidate) || !isRecord(candidate.content) || !Array.isArray(candidate.content.parts)) return [];
+    return candidate.content.parts.map(part => isRecord(part) ? cleanText(part.text) : "").filter(Boolean);
+  }) : [];
+  return [...topLevelText, ...candidateText].join("\n").trim();
 }
 
 function safeGeminiError(message: string) {
@@ -129,7 +196,7 @@ async function requestGoogleGeminiVision(imageDataUrl: string, hint: string) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "You are a cautious universal visual-analysis assistant. Analyze electronics, vehicles, plants, devices, or general objects only from visible evidence. Return JSON only with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, referenceSearchTerm, verificationSteps, and safetyNote. visibleDetails may be a string array or {label,value} array. pinGuidance may be an empty array, a string, or {pin,function} array and must be used only for electronics with readable, supportable package or pin information. Do not invent precise make, model, year, owner, location, ratings, pinout, datasheet facts, vehicle history, or plant edible, medicinal, or toxic status. Never identify people or infer sensitive traits. For unclear images, use title 'Uncertain object', category 'uncertain', and low confidence. Always include a practical safety note and verification steps." }] },
+        systemInstruction: { parts: [{ text: "You are a cautious universal visual-analysis assistant. Analyze electronics, vehicles, plants, devices, or general objects only from visible evidence. Return concise JSON with title, objectType, objectCategory, confidence, summary, visibleDetails, pinGuidance, technicalOrGeneralDetails, referenceSearchTerm, verificationSteps, and safetyNote. If a field is uncertain, state the uncertainty rather than inventing facts. Never identify people or infer sensitive traits." }] },
         contents: [{ role: "user", parts: [{ text: `Analyze the uploaded object. ${hint}` }, { inlineData: { mimeType, data: base64Data } }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.15, maxOutputTokens: 3600 },
       }),
@@ -138,7 +205,12 @@ async function requestGoogleGeminiVision(imageDataUrl: string, hint: string) {
   } catch {
     throw safeGeminiError("Live Google Gemini visual analysis could not be reached. Please retry in a moment; your image was not saved.");
   }
-  const payload = await response.json().catch(() => null);
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw safeGeminiError("Live Google Gemini returned an unreadable server response. Please retry in a moment; your image was not saved.");
+  }
   if (!response.ok) throw safeGeminiError("Live Google Gemini visual analysis did not complete. Please retry in a moment; your image was not saved.");
   const text = readGeminiText(payload);
   if (!text) throw safeGeminiError("Live Google Gemini returned no readable analysis. Please retry with a clear, close-up image; your image was not saved.");
@@ -154,7 +226,7 @@ export const componentScannerRouter = router({
       return parseObjectAnalysis(await requestGoogleGeminiVision(input.imageDataUrl, hint));
     } catch (error) {
       if (error instanceof TRPCError) throw error;
-      throw safeGeminiError("Live Google Gemini returned an unreadable analysis. Please retry with a clear, close-up image; your image was not saved.");
+      throw safeGeminiError("Live Google Gemini returned a response that could not be prepared. Please retry with a clear, close-up image; your image was not saved.");
     }
   }),
 });

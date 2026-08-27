@@ -290,3 +290,7 @@
 - [x] Compress and resize scanner images in browser memory to a compact maximum analysis payload and extend the direct Gemini Vision timeout to at least 30 seconds.
 - [x] Add regression coverage for the compact payload limit, extended timeout, live structured analysis, and no persistent image storage.
 - [x] Validate a live Gemini scan, complete regression suite, TypeScript, production build, and scanner interface before publishing.
+- [x] Audit the direct Gemini response extraction, scanner parser constraints, and client transformation boundary for valid-but-variable model output.
+- [x] Add defensive server-side cleanup and flexible mapping for JSON, fenced JSON, or readable Gemini text with safe display defaults derived from the live response.
+- [x] Harden the scanner client’s mutation result handling so normalized live analyses render and malformed transport responses show clear errors.
+- [x] Add parser-variant regression coverage and validate live Gemini output, TypeScript, production build, and platform regressions.

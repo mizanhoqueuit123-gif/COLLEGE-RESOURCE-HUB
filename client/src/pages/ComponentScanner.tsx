@@ -78,6 +78,7 @@ async function prepareImageForAnalysis(file: File) {
 
 function friendlyAnalysisError(error: unknown) {
   const raw = error instanceof Error ? error.message.trim() : "";
+  if (/unable to transform response from server|failed to transform.*response|transformer/i.test(raw)) return "Live Gemini returned a response that could not be prepared for display. Please retry in a moment; your image was not saved.";
   if (/live visual analysis is temporarily unavailable/i.test(raw)) return "Live Gemini visual analysis did not complete. Please retry in a moment; no analysis result was created and your image was not saved.";
   if (/analysis request timed out/i.test(raw)) return "Live Gemini visual analysis took too long to respond. Please retry with a clear, close-up image; your image was not saved.";
   if (/unexpected token.*<|<html|not valid json|json parse/i.test(raw)) return "The analyzer returned an unexpected response. Please try again in a moment; your image was not saved.";
