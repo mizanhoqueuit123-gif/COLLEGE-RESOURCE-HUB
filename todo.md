@@ -260,3 +260,6 @@
 - [x] Normalize provider errors, timeouts, malformed output, and unavailable credentials into structured successful fallback analysis results.
 - [x] Extend fallback coverage for electronics, vehicles, and general objects while retaining a professional result card and zero-persistence handling.
 - [x] Add regression coverage and validate scanner fallbacks, native inputs, existing AEIE/upload/navigation flows, type safety, and production build.
+- [x] Audit the scanner hidden-input and mobile touch event path without changing analysis, storage, authentication, or navigation behavior.
+- [x] Make camera and upload controls directly activate standard native image inputs with a no-capture gallery/file-manager fallback for blocked mobile capture.
+- [x] Add regression coverage and validate touch-safe picker activation, native input markup, existing scanner flows, type safety, and production build.
