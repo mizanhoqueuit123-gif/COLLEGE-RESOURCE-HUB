@@ -9,9 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
-const MAX_ANALYSIS_DATA_URL_CHARS = 5_800_000;
-const INITIAL_MAX_ANALYSIS_DIMENSION = 2200;
-const MIN_ANALYSIS_DIMENSION = 720;
+const MAX_ANALYSIS_DATA_URL_CHARS = 280_000;
+const INITIAL_MAX_ANALYSIS_DIMENSION = 1024;
+const MIN_ANALYSIS_DIMENSION = 360;
+const ANALYSIS_JPEG_QUALITIES = [0.8, 0.68, 0.56];
 
 type ObjectCategory = "electronics" | "vehicle" | "plant" | "device" | "general" | "uncertain";
 type AnalysisResult = {
@@ -53,7 +54,7 @@ async function prepareImageForAnalysis(file: File) {
   const image = await loadImage(source);
   let scale = Math.min(1, INITIAL_MAX_ANALYSIS_DIMENSION / Math.max(1, image.naturalWidth, image.naturalHeight));
   let latest = source;
-  for (let pass = 0; pass < 5; pass += 1) {
+  for (let pass = 0; pass < 6; pass += 1) {
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
     const canvas = document.createElement("canvas");
@@ -64,12 +65,12 @@ async function prepareImageForAnalysis(file: File) {
     context.fillStyle = "#fff";
     context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
-    for (const quality of [0.92, 0.84, 0.76]) {
+    for (const quality of ANALYSIS_JPEG_QUALITIES) {
       latest = canvas.toDataURL("image/jpeg", quality);
       if (latest.length <= MAX_ANALYSIS_DATA_URL_CHARS) return latest;
     }
     if (Math.max(width, height) <= MIN_ANALYSIS_DIMENSION) break;
-    scale *= 0.72;
+    scale *= 0.7;
   }
   if (latest.length <= MAX_ANALYSIS_DATA_URL_CHARS) return latest;
   throw new Error("The image could not be prepared for one analysis request. Please try a clear, close-up photo.");
@@ -94,7 +95,7 @@ function categoryLabel(category: ObjectCategory) {
   return ({ electronics: "Electronics", vehicle: "Vehicle", plant: "Plant", device: "Device", general: "General object", uncertain: "Uncertain" } as const)[category];
 }
 
-function withClientTimeout<T>(task: Promise<T>, timeoutMs = 22_000) {
+function withClientTimeout<T>(task: Promise<T>, timeoutMs = 40_000) {
   return new Promise<T>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Analysis request timed out")), timeoutMs);
     task.then(
@@ -232,13 +233,13 @@ export default function ComponentScanner() {
         <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-300">Step 1 · Choose an image</p><h2 className="mt-2 font-display text-2xl font-semibold text-slate-900 dark:text-white">Use your device camera or gallery.</h2><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-gray-300">For components, include the full marking and pins. For other objects, include badges, labels, and distinguishing details.</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/45 dark:text-indigo-300"><Camera size={21} /></span></div>
         <input id="scanner-upload-input" ref={uploadInput} type="file" accept="image/*" className="sr-only" onClick={clearPickerFeedback} onChange={event => selectFile(event.target.files?.[0] || null)} />
         <input id="scanner-camera-input" ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" onClick={clearPickerFeedback} onChange={event => selectFile(event.target.files?.[0] || null)} />
-        {previewUrl ? <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-gray-700 dark:bg-gray-900"><div className="aspect-[4/3] bg-slate-950"><img src={previewUrl} alt="Selected image for analysis" className="h-full w-full object-contain" /></div><div className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{file?.name}</p><p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB · ready to analyze` : ""}</p></div><Button type="button" variant="outline" onClick={clearScan} disabled={scan.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"><X className="mr-2" size={15} />Clear</Button></div></div> : <div className="mt-6 grid min-h-60 place-items-center rounded-2xl border border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-sky-50 p-6 text-center dark:border-indigo-900 dark:from-indigo-950/35 dark:to-sky-950/25"><div><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-indigo-600 shadow-sm dark:bg-gray-800 dark:text-indigo-300"><ImagePlus size={22} /></span><p className="mt-3 font-semibold text-slate-800 dark:text-white">One clear object, one useful scan</p><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-500 dark:text-gray-300">Use your phone camera or choose a gallery image. No manual resize or compression is required.</p></div></div>}
+        {previewUrl ? <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-gray-700 dark:bg-gray-900"><div className="aspect-[4/3] bg-slate-950"><img src={previewUrl} alt="Selected image for analysis" className="h-full w-full object-contain" /></div><div className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{file?.name}</p><p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB · ready to optimize and analyze` : ""}</p></div><Button type="button" variant="outline" onClick={clearScan} disabled={scan.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"><X className="mr-2" size={15} />Clear</Button></div></div> : <div className="mt-6 grid min-h-60 place-items-center rounded-2xl border border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-sky-50 p-6 text-center dark:border-indigo-900 dark:from-indigo-950/35 dark:to-sky-950/25"><div><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-indigo-600 shadow-sm dark:bg-gray-800 dark:text-indigo-300"><ImagePlus size={22} /></span><p className="mt-3 font-semibold text-slate-800 dark:text-white">One clear object, one useful scan</p><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-500 dark:text-gray-300">Use your phone camera or choose a gallery image. Before analysis, the app automatically creates a compact temporary copy—no manual resize or compression is required.</p></div></div>}
         <div className="relative z-10 mt-5 grid touch-manipulation gap-3 scroll-mb-28 sm:grid-cols-2"><label htmlFor="scanner-camera-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}><Camera className="mr-2" size={17} />Use device camera</label><label htmlFor="scanner-upload-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}><Upload className="mr-2" size={17} />Upload photo</label></div>
         <label htmlFor="scanner-upload-input" className={`mt-2 inline-flex h-auto cursor-pointer items-center px-0 text-xs text-slate-500 underline underline-offset-4 hover:text-indigo-700 dark:text-gray-400 dark:hover:text-indigo-200 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}>Open gallery or files instead</label>
         <label className="mt-5 block text-sm font-medium text-slate-700 dark:text-gray-200">Optional context<Input value={hint} maxLength={140} onChange={event => setHint(event.target.value)} placeholder="Example: label says BC547, or this may be a car" className="mt-2 border-slate-200 bg-white dark:border-gray-700 dark:bg-gray-900" /><span className="mt-1 block text-xs font-normal text-slate-500 dark:text-gray-400">Context is unverified. The image remains the primary evidence.</span></label>
         <Button type="button" onClick={() => void analyze()} disabled={!file || scan.isPending} className="mt-5 h-11 w-full bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"><Sparkles className="mr-2" size={17} />{scan.isPending ? "Preparing and analyzing your image…" : "Analyze image"}</Button>
         {formError ? <p role="alert" className="mt-4 flex gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm leading-5 text-rose-800 dark:border-rose-900 dark:bg-rose-950/35 dark:text-rose-200"><AlertCircle className="mt-0.5 shrink-0" size={17} />{formError}</p> : null}
-        <p className="mt-4 flex gap-2 text-xs leading-5 text-slate-500 dark:text-gray-400"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" size={15} />Your original stays in browser memory. One temporary analysis image is sent, then discarded; neither is written to UIT Resource Hub storage or its database.</p>
+        <p className="mt-4 flex gap-2 text-xs leading-5 text-slate-500 dark:text-gray-400"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" size={15} />Your original stays in browser memory. One compact temporary analysis image is sent, then discarded; neither is written to UIT Resource Hub storage or its database.</p>
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-7">{result ? <ResultPanel result={result} /> : <div className="grid min-h-[28rem] place-items-center text-center"><div className="max-w-sm"><span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/45 dark:text-indigo-300"><CircuitBoard size={28} /></span><h2 className="mt-5 font-display text-2xl font-semibold text-slate-900 dark:text-white">Your analysis will appear here.</h2><p className="mt-3 text-sm leading-6 text-slate-600 dark:text-gray-300">A completed scan renders the live Gemini response as visible evidence, confidence, guidance, and verification steps. Provider failures remain visible as an error rather than an invented result.</p><div className="mt-6 grid gap-3 text-left"><div className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-gray-700 dark:bg-gray-900"><FileImage className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-300" size={17} /><p className="text-xs leading-5 text-slate-600 dark:text-gray-300">Best result: include readable labels, badges, markings, and the full object.</p></div><div className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-gray-700 dark:bg-gray-900"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" size={17} /><p className="text-xs leading-5 text-slate-600 dark:text-gray-300">For unclear images, the live analyzer is designed to say “Uncertain” rather than guess.</p></div></div></div></div>}</div>

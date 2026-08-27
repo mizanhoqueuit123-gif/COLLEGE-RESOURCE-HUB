@@ -286,3 +286,7 @@
 - [x] Replace the managed scanner vision call with a direct server-side Google Gemini Vision request using transient image bytes, structured parsing, timeout, and safe errors.
 - [x] Update scanner tests to require the direct Gemini Vision route and no fallback or credential exposure.
 - [x] Validate direct live image analysis, the complete regression suite, production build, and scanner UI before publishing.
+- [x] Audit the scanner’s transient image-preparation bounds, direct Gemini timeout, and timeout error path for large mobile photos.
+- [x] Compress and resize scanner images in browser memory to a compact maximum analysis payload and extend the direct Gemini Vision timeout to at least 30 seconds.
+- [x] Add regression coverage for the compact payload limit, extended timeout, live structured analysis, and no persistent image storage.
+- [x] Validate a live Gemini scan, complete regression suite, TypeScript, production build, and scanner interface before publishing.

@@ -2,8 +2,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
 
-const MAX_ANALYSIS_PAYLOAD_CHARS = 6_800_000;
-const ANALYSIS_TIMEOUT_MS = 18_000;
+const MAX_ANALYSIS_PAYLOAD_CHARS = 300_000;
+const ANALYSIS_TIMEOUT_MS = 35_000;
 const GOOGLE_GEMINI_VISION_MODEL = "gemini-3.6-flash";
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const objectCategories = ["electronics", "vehicle", "plant", "device", "general", "uncertain"] as const;

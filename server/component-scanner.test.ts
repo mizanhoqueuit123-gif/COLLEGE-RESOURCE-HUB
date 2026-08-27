@@ -41,6 +41,7 @@ describe("AI component scanner", () => {
   it("accepts supported image data URLs without an input-file byte restriction", () => {
     expect(componentScanInput.safeParse({ imageDataUrl: validImage }).success).toBe(true);
     expect(componentScanInput.safeParse({ imageDataUrl: `data:image/gif;base64,${"A".repeat(160)}` }).success).toBe(false);
+    expect(componentScanInput.safeParse({ imageDataUrl: `data:image/png;base64,${"A".repeat(300_000)}` }).success).toBe(false);
   });
 
   it("sends transient image bytes to the direct server-side Google Gemini Vision route and normalizes live JSON into the client contract", async () => {
@@ -98,7 +99,8 @@ describe("AI component scanner", () => {
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
     expect(scannerRouter).toContain("protectedProcedure");
     expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS");
-    expect(scannerRouter).toContain("ANALYSIS_TIMEOUT_MS = 18_000");
+    expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS = 300_000");
+    expect(scannerRouter).toContain("ANALYSIS_TIMEOUT_MS = 35_000");
     expect(scannerRouter).toContain("AbortSignal.timeout(ANALYSIS_TIMEOUT_MS)");
     expect(scannerRouter).toContain('responseMimeType: "application/json"');
     expect(scannerRouter).toContain('GOOGLE_GEMINI_VISION_MODEL = "gemini-3.6-flash"');
@@ -112,9 +114,13 @@ describe("AI component scanner", () => {
     expect(scannerRouter).toContain('"vehicle"');
     expect(scannerRouter).not.toContain("MAX_IMAGE_BYTES");
     expect(scannerPage).toContain("prepareImageForAnalysis");
-    expect(scannerPage).toContain("INITIAL_MAX_ANALYSIS_DIMENSION");
+    expect(scannerPage).toContain("MAX_ANALYSIS_DATA_URL_CHARS = 280_000");
+    expect(scannerPage).toContain("INITIAL_MAX_ANALYSIS_DIMENSION = 1024");
+    expect(scannerPage).toContain("MIN_ANALYSIS_DIMENSION = 360");
+    expect(scannerPage).toContain("ANALYSIS_JPEG_QUALITIES = [0.8, 0.68, 0.56]");
+    expect(scannerPage).toContain("timeoutMs = 40_000");
     expect(scannerPage).toContain("releaseSelectedImage();");
-    expect(scannerPage).toContain("No manual resize or compression is required.");
+    expect(scannerPage).toContain("no manual resize or compression is required.");
     expect(scannerPage).toContain("neither is written to UIT Resource Hub storage or its database");
     expect(scannerPage).not.toContain("Image too large");
     expect(scannerRouter).not.toContain("storagePut");
