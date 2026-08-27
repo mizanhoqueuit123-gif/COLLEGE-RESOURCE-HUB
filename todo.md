@@ -222,3 +222,8 @@
 - [x] Replace the generic splash with a first-visit public welcome overlay stored only in browser session state.
 - [x] Add personalized dashboard and IoT Lab welcome overlays driven solely by the already-loaded client auth user.
 - [x] Add reduced-motion, dismissal, and regression coverage to verify welcome effects do not introduce backend calls or alter authentication.
+- [x] Audit dashboard, upload, routing, and existing static-content patterns; gather authoritative AEIE curriculum and study-resource references.
+- [x] Add a static PWA Add to Home Screen guide in the protected dashboard without modifying PWA runtime or authentication.
+- [x] Build a static AEIE Study & Research Hub for Semesters 3–8 with curated subject roadmaps, electives, learning resources, and book references.
+- [x] Add a searchable preloaded AEIE subject selector for secure uploads with an Other / Add Custom Subject fallback that retains raw-text submission.
+- [x] Add regression coverage and validate responsive rendering, upload payload behavior, and untouched authentication/welcome flows.

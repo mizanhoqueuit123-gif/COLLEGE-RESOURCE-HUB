@@ -33,6 +33,7 @@ const getMenuItems = (isAdmin: boolean) => [
   { icon: Bookmark, label: "Saved materials", path: "/saved-materials" },
   { icon: FolderOpen, label: "My uploads", path: "/my-uploads" },
   { icon: Cpu, label: "IoT Lab", path: "/iot-lab" },
+  { icon: BookOpen, label: "AEIE Study Hub", path: "/aeie-hub" },
   ...(isAdmin ? [{ icon: LayoutDashboard, label: "Admin dashboard", path: "/dashboard" }] : []),
   { icon: Upload, label: "Submit notes", path: "/submit" },
   { icon: BookOpen, label: "Resource catalogue", path: "/resources" },
