@@ -267,3 +267,7 @@
 - [x] Reserve clear mobile touch space and stacking behavior so fixed assistant UI cannot obstruct scanner camera or upload controls.
 - [x] Expand local scanner fallback guides using image filename and optional context signals for common electronics, vehicles, and general objects.
 - [x] Add regression coverage and validate mobile control access, structured fallback results, existing AEIE/upload/navigation behavior, type safety, and production build.
+- [x] Audit the browser mutation, protected scanner router, vision request contract, and fallback trigger conditions without changing existing features.
+- [x] Run a bounded live server-side structured vision check with a representative image and diagnose any output-normalization failure.
+- [x] Repair the dedicated protected scanner analysis path so valid live vision output reaches the client as structured JSON before fallback behavior.
+- [x] Add regression coverage and validate live scanner output, fallback boundaries, existing flows, type safety, and production build.

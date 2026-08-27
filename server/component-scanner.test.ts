@@ -40,12 +40,36 @@ describe("AI component scanner", () => {
     expect(componentScanInput.safeParse({ imageDataUrl: `data:image/gif;base64,${"A".repeat(160)}` }).success).toBe(false);
   });
 
-  it("asks the server-side visual model for strict structured output and returns validated analysis", async () => {
+  it("asks the server-side visual model for JSON output and normalizes a valid analysis into the client contract", async () => {
     invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(mockResult) } }] });
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "It may be a BC547" })).resolves.toEqual(mockResult);
-    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 2600, response_format: expect.objectContaining({ type: "json_schema" }) }));
+    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 3200, response_format: expect.objectContaining({ type: "json_object" }) }));
     expect(componentAnalysis.parse(mockResult)).toEqual(mockResult);
+  });
+
+  it("keeps real-provider JSON variants as live AI analysis instead of falling back", async () => {
+    invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({
+      title: "BC547B NPN Transistor",
+      objectType: "Bipolar Junction Transistor",
+      confidence: 0.99,
+      summary: "A general-purpose low-power NPN transistor.",
+      visibleDetails: ["TO-92 package", "BC547B marking"],
+      pinGuidance: "Confirm the exact manufacturer datasheet before wiring the package leads.",
+      technicalOrGeneralDetails: "The B suffix commonly indicates a gain classification.",
+      referenceSearchTerm: "BC547B manufacturer datasheet",
+      verificationSteps: ["Read the full part marking."],
+      safetyNote: "Verify package orientation before applying power.",
+    }) } }] });
+    const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
+    await expect(caller.analyze({ imageDataUrl: validImage, hint: "TO-92 transistor" })).resolves.toMatchObject({
+      analysisSource: "ai",
+      objectCategory: "electronics",
+      confidence: "high",
+      title: "BC547B NPN Transistor",
+      visibleDetails: expect.arrayContaining([expect.objectContaining({ label: "Visible observation", value: "TO-92 package" })]),
+      pinGuidance: expect.arrayContaining([expect.objectContaining({ pin: "Pinout guidance" })]),
+    });
   });
 
   it("returns a clearly labeled safe fallback instead of failing when the provider is unavailable or returns malformed content", async () => {
