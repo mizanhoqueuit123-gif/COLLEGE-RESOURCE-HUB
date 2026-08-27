@@ -13,7 +13,6 @@ import { listPublicSitemapResources } from "../db";
 import { serveStatic, setupVite } from "./vite";
 import { csrfProtection, issueCsrfToken } from "../security";
 import { registerIotHttpRoutes } from "../iotHttp";
-import { registerScannerHttpRoutes } from "../scannerHttp";
 
 function procedureRateLimit(match: (path: string) => boolean, options: Parameters<typeof rateLimit>[0]) {
   const limiter = rateLimit(options);
@@ -64,7 +63,6 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerStorageProxy(app);
   registerIotHttpRoutes(app);
-  registerScannerHttpRoutes(app);
   app.use("/api/oauth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many authentication requests. Please wait and try again." } }));
   registerOAuthRoutes(app);
   app.use("/api/local-auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait and try again." } }));
@@ -90,7 +88,10 @@ async function startServer() {
   app.use("/api/trpc", procedureRateLimit(path => path.includes("student.createUploadSlot") || path.includes("student.submitResource"), { windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many upload requests. Please wait before trying again." } }));
   app.use("/api/trpc", procedureRateLimit(path => path.includes("assistant.chat"), { windowMs: 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many chat messages. Please wait a minute and try again." } }));
   app.use("/api/trpc", procedureRateLimit(path => path.includes("componentScanner.analyze"), { windowMs: 60 * 1000, limit: 6, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many component scans. Please wait a minute and try again." } }));
-  app.use("/api/trpc", csrfProtection);
+  // Scanner requests use authenticated tRPC, a compact payload cap, and a dedicated 6/minute limit.
+  // Skip only the cookie/header CSRF comparison here because mobile/PWA webviews can reject the
+  // readable CSRF cookie; every other tRPC mutation remains CSRF-protected.
+  app.use("/api/trpc", (req, res, next) => req.path.includes("componentScanner.analyze") ? next() : csrfProtection(req, res, next));
   // tRPC API
   app.use(
     "/api/trpc",

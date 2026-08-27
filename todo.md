@@ -298,3 +298,7 @@
 - [x] Introduce explicit validated scanner-result state and safe client-side result mapping for immediate result-card rendering.
 - [x] Add regression coverage for live-result state mapping and display safety without fabricated fallback output.
 - [x] Validate live scanner rendering behavior, TypeScript, production build, and platform regression suite before publishing.
+- [x] Audit and consolidate scanner transport, CSRF middleware, compression, timeouts, and live-result contract paths to eliminate sequential failures.
+- [x] Implement the unified authenticated scanner procedure with scanner-only CSRF bypass, 45-second timeouts, compact in-memory images, strict output validation, and resilient Gemini parsing.
+- [x] Reconnect the scanner UI to the unified procedure with explicit validated result state and clear non-blocking errors.
+- [x] Add unified scanner-stack regression coverage and validate live output, TypeScript, production build, interface, and complete platform test suite.

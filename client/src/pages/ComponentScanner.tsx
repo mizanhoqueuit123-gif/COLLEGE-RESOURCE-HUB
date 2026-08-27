@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { getCsrfHeaders } from "@/lib/csrf";
+import { trpc } from "@/lib/trpc";
 import { AlertCircle, BookOpenCheck, Camera, CheckCircle2, CircuitBoard, ExternalLink, FileImage, ImagePlus, Info, ScanSearch, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -58,7 +58,7 @@ function normalizePins(value: unknown) {
   }).filter(pin => pin.pin && pin.function).slice(0, 20);
 }
 
-/** Converts a successful live tRPC result into the exact, fully renderable result-card shape. */
+/** Converts a successful live scanner result into the exact, fully renderable result-card shape. */
 function normalizeLiveScannerResult(value: unknown): AnalysisResult {
   if (!isRecord(value) || value.analysisSource !== "ai") throw new Error("The live analyzer did not return a usable result.");
   const categories: ObjectCategory[] = ["electronics", "vehicle", "plant", "device", "general", "uncertain"];
@@ -81,34 +81,6 @@ function normalizeLiveScannerResult(value: unknown): AnalysisResult {
     verificationSteps: verificationSteps.length ? verificationSteps : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
     safetyNote: textValue(value.safetyNote, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions.", 300),
   };
-}
-
-async function requestLiveScannerAnalysis(input: { imageDataUrl: string; hint?: string; fileName: string }) {
-  let response: Response;
-  try {
-    response = await fetch("/api/component-scanner/analyze", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", ...getCsrfHeaders() },
-      body: JSON.stringify(input),
-    });
-  } catch {
-    throw new Error("The analyzer could not be reached. Check your connection and try again; your image was not saved.");
-  }
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error("The analyzer returned an unexpected response. Please try again in a moment; your image was not saved.");
-  }
-  if (!response.ok) {
-    const message = isRecord(payload) ? textValue(payload.error, "", 400) : "";
-    throw new Error(message || "Live Gemini visual analysis could not complete this scan. Please try again in a moment; your image was not saved.");
-  }
-  if (!isRecord(payload) || !Object.hasOwn(payload, "analysis")) {
-    throw new Error("The analyzer returned an incomplete response. Please retry in a moment; your image was not saved.");
-  }
-  return payload.analysis;
 }
 
 function readDataUrl(file: File) {
@@ -177,7 +149,7 @@ function categoryLabel(category: ObjectCategory) {
   return ({ electronics: "Electronics", vehicle: "Vehicle", plant: "Plant", device: "Device", general: "General object", uncertain: "Uncertain" } as const)[category];
 }
 
-function withClientTimeout<T>(task: Promise<T>, timeoutMs = 40_000) {
+function withClientTimeout<T>(task: Promise<T>, timeoutMs = 45_000) {
   return new Promise<T>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Analysis request timed out")), timeoutMs);
     task.then(
@@ -243,7 +215,8 @@ export default function ComponentScanner() {
   const [hint, setHint] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const scan = trpc.componentScanner.analyze.useMutation();
+  const isAnalyzing = scan.isPending;
 
   useEffect(() => {
     if (!file) {
@@ -264,6 +237,7 @@ export default function ComponentScanner() {
   const selectFile = (nextFile: File | null) => {
     setFormError(null);
     setAnalysisResult(null);
+    scan.reset();
     if (!nextFile) return;
     if (nextFile.type && !supportedTypes.includes(nextFile.type)) {
       const message = "Use a JPG, PNG, or WebP image. If your phone saves HEIC photos, choose JPEG/Most Compatible in its camera settings.";
@@ -285,10 +259,9 @@ export default function ComponentScanner() {
     }
     setFormError(null);
     setAnalysisResult(null);
-    setIsAnalyzing(true);
     try {
       const imageDataUrl = await prepareImageForAnalysis(file);
-      const response = await withClientTimeout(requestLiveScannerAnalysis({ imageDataUrl, hint: hint.trim() || undefined, fileName: file.name }));
+      const response = await withClientTimeout(scan.mutateAsync({ imageDataUrl, hint: hint.trim() || undefined, fileName: file.name }));
       setAnalysisResult(normalizeLiveScannerResult(response));
       releaseSelectedImage();
     } catch (error) {
@@ -296,8 +269,6 @@ export default function ComponentScanner() {
       const message = friendlyAnalysisError(error);
       setFormError(message);
       toast.error(message);
-    } finally {
-      setIsAnalyzing(false);
     }
   };
 
@@ -306,6 +277,7 @@ export default function ComponentScanner() {
     setHint("");
     setFormError(null);
     setAnalysisResult(null);
+    scan.reset();
   };
 
   const result = analysisResult;
