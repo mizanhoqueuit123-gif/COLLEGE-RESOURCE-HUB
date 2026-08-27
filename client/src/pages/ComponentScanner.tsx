@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { trpc } from "@/lib/trpc";
+import { getCsrfHeaders } from "@/lib/csrf";
 import { AlertCircle, BookOpenCheck, Camera, CheckCircle2, CircuitBoard, ExternalLink, FileImage, ImagePlus, Info, ScanSearch, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +29,87 @@ type AnalysisResult = {
   verificationSteps: string[];
   safetyNote: string;
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function textValue(value: unknown, fallback = "", maxLength = 1000) {
+  const text = typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, maxLength).trim() : "";
+  return text || fallback;
+}
+
+function normalizeDetails(value: unknown, summary: string) {
+  if (!Array.isArray(value)) return [{ label: "Gemini response", value: textValue(summary, "Gemini returned a visual analysis.", 260) }];
+  const details = value.map((detail, index) => {
+    if (typeof detail === "string") return { label: index === 0 ? "Gemini observation" : `Gemini observation ${index + 1}`, value: textValue(detail, "", 260) };
+    if (isRecord(detail)) return { label: textValue(detail.label ?? detail.name, `Gemini observation ${index + 1}`, 80), value: textValue(detail.value ?? detail.description ?? detail.detail, "", 260) };
+    return { label: "", value: "" };
+  }).filter(detail => detail.label && detail.value).slice(0, 6);
+  return details.length ? details : [{ label: "Gemini response", value: textValue(summary, "Gemini returned a visual analysis.", 260) }];
+}
+
+function normalizePins(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.map((pin, index) => {
+    if (typeof pin === "string") return { pin: `Pin guidance ${index + 1}`, function: textValue(pin, "", 240) };
+    if (isRecord(pin)) return { pin: textValue(pin.pin ?? pin.name ?? pin.label, `Pin guidance ${index + 1}`, 80), function: textValue(pin.function ?? pin.description ?? pin.value, "", 240) };
+    return { pin: "", function: "" };
+  }).filter(pin => pin.pin && pin.function).slice(0, 20);
+}
+
+/** Converts a successful live tRPC result into the exact, fully renderable result-card shape. */
+function normalizeLiveScannerResult(value: unknown): AnalysisResult {
+  if (!isRecord(value) || value.analysisSource !== "ai") throw new Error("The live analyzer did not return a usable result.");
+  const categories: ObjectCategory[] = ["electronics", "vehicle", "plant", "device", "general", "uncertain"];
+  const objectCategory = categories.includes(value.objectCategory as ObjectCategory) ? value.objectCategory as ObjectCategory : "general";
+  const title = textValue(value.title, "Gemini visual analysis", 110);
+  const summary = textValue(value.summary ?? value.description, "Gemini returned a concise visual analysis. Verify visible details before acting.", 800);
+  const confidence = value.confidence === "high" || value.confidence === "medium" || value.confidence === "low" ? value.confidence : "medium";
+  const verificationSteps = Array.isArray(value.verificationSteps) ? value.verificationSteps.map(step => textValue(step, "", 260)).filter(Boolean).slice(0, 4) : [];
+  return {
+    analysisSource: "ai",
+    objectCategory,
+    title,
+    objectType: textValue(value.objectType ?? value.type, "Visible object or component", 140),
+    confidence,
+    summary,
+    visibleDetails: normalizeDetails(value.visibleDetails ?? value.details, summary),
+    pinGuidance: objectCategory === "electronics" ? normalizePins(value.pinGuidance ?? value.pins ?? value.pinout) : [],
+    technicalOrGeneralDetails: textValue(value.technicalOrGeneralDetails ?? value.details ?? value.description, summary, 1000),
+    referenceSearchTerm: textValue(value.referenceSearchTerm, title, 180),
+    verificationSteps: verificationSteps.length ? verificationSteps : ["Compare visible markings and distinctive features with a reliable official or expert reference."],
+    safetyNote: textValue(value.safetyNote, "Verify the identification and exact specifications through reliable documentation before making safety-critical decisions.", 300),
+  };
+}
+
+async function requestLiveScannerAnalysis(input: { imageDataUrl: string; hint?: string; fileName: string }) {
+  let response: Response;
+  try {
+    response = await fetch("/api/component-scanner/analyze", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...getCsrfHeaders() },
+      body: JSON.stringify(input),
+    });
+  } catch {
+    throw new Error("The analyzer could not be reached. Check your connection and try again; your image was not saved.");
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The analyzer returned an unexpected response. Please try again in a moment; your image was not saved.");
+  }
+  if (!response.ok) {
+    const message = isRecord(payload) ? textValue(payload.error, "", 400) : "";
+    throw new Error(message || "Live Gemini visual analysis could not complete this scan. Please try again in a moment; your image was not saved.");
+  }
+  if (!isRecord(payload) || !Object.hasOwn(payload, "analysis")) {
+    throw new Error("The analyzer returned an incomplete response. Please retry in a moment; your image was not saved.");
+  }
+  return payload.analysis;
+}
 
 function readDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -161,7 +242,8 @@ export default function ComponentScanner() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [hint, setHint] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const scan = trpc.componentScanner.analyze.useMutation();
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
     if (!file) {
@@ -181,7 +263,7 @@ export default function ComponentScanner() {
 
   const selectFile = (nextFile: File | null) => {
     setFormError(null);
-    scan.reset();
+    setAnalysisResult(null);
     if (!nextFile) return;
     if (nextFile.type && !supportedTypes.includes(nextFile.type)) {
       const message = "Use a JPG, PNG, or WebP image. If your phone saves HEIC photos, choose JPEG/Most Compatible in its camera settings.";
@@ -202,14 +284,20 @@ export default function ComponentScanner() {
       return;
     }
     setFormError(null);
+    setAnalysisResult(null);
+    setIsAnalyzing(true);
     try {
       const imageDataUrl = await prepareImageForAnalysis(file);
-      await withClientTimeout(scan.mutateAsync({ imageDataUrl, hint: hint.trim() || undefined, fileName: file.name }));
+      const response = await withClientTimeout(requestLiveScannerAnalysis({ imageDataUrl, hint: hint.trim() || undefined, fileName: file.name }));
+      setAnalysisResult(normalizeLiveScannerResult(response));
       releaseSelectedImage();
     } catch (error) {
+      setAnalysisResult(null);
       const message = friendlyAnalysisError(error);
       setFormError(message);
       toast.error(message);
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -217,10 +305,10 @@ export default function ComponentScanner() {
     releaseSelectedImage();
     setHint("");
     setFormError(null);
-    scan.reset();
+    setAnalysisResult(null);
   };
 
-  const result = scan.data as AnalysisResult | undefined;
+  const result = analysisResult;
 
   return <DashboardLayout><div className="mx-auto max-w-6xl pb-28 sm:pb-10">
     <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 px-6 py-10 text-white shadow-xl shadow-indigo-950/20 sm:px-10 sm:py-14">
@@ -234,11 +322,11 @@ export default function ComponentScanner() {
         <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-300">Step 1 · Choose an image</p><h2 className="mt-2 font-display text-2xl font-semibold text-slate-900 dark:text-white">Use your device camera or gallery.</h2><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-gray-300">For components, include the full marking and pins. For other objects, include badges, labels, and distinguishing details.</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/45 dark:text-indigo-300"><Camera size={21} /></span></div>
         <input id="scanner-upload-input" ref={uploadInput} type="file" accept="image/*" className="sr-only" onClick={clearPickerFeedback} onChange={event => selectFile(event.target.files?.[0] || null)} />
         <input id="scanner-camera-input" ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" onClick={clearPickerFeedback} onChange={event => selectFile(event.target.files?.[0] || null)} />
-        {previewUrl ? <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-gray-700 dark:bg-gray-900"><div className="aspect-[4/3] bg-slate-950"><img src={previewUrl} alt="Selected image for analysis" className="h-full w-full object-contain" /></div><div className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{file?.name}</p><p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB · ready to optimize and analyze` : ""}</p></div><Button type="button" variant="outline" onClick={clearScan} disabled={scan.isPending} className="border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"><X className="mr-2" size={15} />Clear</Button></div></div> : <div className="mt-6 grid min-h-60 place-items-center rounded-2xl border border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-sky-50 p-6 text-center dark:border-indigo-900 dark:from-indigo-950/35 dark:to-sky-950/25"><div><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-indigo-600 shadow-sm dark:bg-gray-800 dark:text-indigo-300"><ImagePlus size={22} /></span><p className="mt-3 font-semibold text-slate-800 dark:text-white">One clear object, one useful scan</p><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-500 dark:text-gray-300">Use your phone camera or choose a gallery image. Before analysis, the app automatically creates a compact temporary copy—no manual resize or compression is required.</p></div></div>}
-        <div className="relative z-10 mt-5 grid touch-manipulation gap-3 scroll-mb-28 sm:grid-cols-2"><label htmlFor="scanner-camera-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}><Camera className="mr-2" size={17} />Use device camera</label><label htmlFor="scanner-upload-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}><Upload className="mr-2" size={17} />Upload photo</label></div>
-        <label htmlFor="scanner-upload-input" className={`mt-2 inline-flex h-auto cursor-pointer items-center px-0 text-xs text-slate-500 underline underline-offset-4 hover:text-indigo-700 dark:text-gray-400 dark:hover:text-indigo-200 ${scan.isPending ? "pointer-events-none opacity-50" : ""}`}>Open gallery or files instead</label>
+        {previewUrl ? <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-gray-700 dark:bg-gray-900"><div className="aspect-[4/3] bg-slate-950"><img src={previewUrl} alt="Selected image for analysis" className="h-full w-full object-contain" /></div><div className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{file?.name}</p><p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB · ready to optimize and analyze` : ""}</p></div><Button type="button" variant="outline" onClick={clearScan} disabled={isAnalyzing} className="border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"><X className="mr-2" size={15} />Clear</Button></div></div> : <div className="mt-6 grid min-h-60 place-items-center rounded-2xl border border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-sky-50 p-6 text-center dark:border-indigo-900 dark:from-indigo-950/35 dark:to-sky-950/25"><div><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-indigo-600 shadow-sm dark:bg-gray-800 dark:text-indigo-300"><ImagePlus size={22} /></span><p className="mt-3 font-semibold text-slate-800 dark:text-white">One clear object, one useful scan</p><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-500 dark:text-gray-300">Use your phone camera or choose a gallery image. Before analysis, the app automatically creates a compact temporary copy—no manual resize or compression is required.</p></div></div>}
+        <div className="relative z-10 mt-5 grid touch-manipulation gap-3 scroll-mb-28 sm:grid-cols-2"><label htmlFor="scanner-camera-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${isAnalyzing ? "pointer-events-none opacity-50" : ""}`}><Camera className="mr-2" size={17} />Use device camera</label><label htmlFor="scanner-upload-input" className={`flex h-11 cursor-pointer items-center justify-center rounded-md border border-indigo-200 px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-950/40 ${isAnalyzing ? "pointer-events-none opacity-50" : ""}`}><Upload className="mr-2" size={17} />Upload photo</label></div>
+        <label htmlFor="scanner-upload-input" className={`mt-2 inline-flex h-auto cursor-pointer items-center px-0 text-xs text-slate-500 underline underline-offset-4 hover:text-indigo-700 dark:text-gray-400 dark:hover:text-indigo-200 ${isAnalyzing ? "pointer-events-none opacity-50" : ""}`}>Open gallery or files instead</label>
         <label className="mt-5 block text-sm font-medium text-slate-700 dark:text-gray-200">Optional context<Input value={hint} maxLength={140} onChange={event => setHint(event.target.value)} placeholder="Example: label says BC547, or this may be a car" className="mt-2 border-slate-200 bg-white dark:border-gray-700 dark:bg-gray-900" /><span className="mt-1 block text-xs font-normal text-slate-500 dark:text-gray-400">Context is unverified. The image remains the primary evidence.</span></label>
-        <Button type="button" onClick={() => void analyze()} disabled={!file || scan.isPending} className="mt-5 h-11 w-full bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"><Sparkles className="mr-2" size={17} />{scan.isPending ? "Preparing and analyzing your image…" : "Analyze image"}</Button>
+        <Button type="button" onClick={() => void analyze()} disabled={!file || isAnalyzing} className="mt-5 h-11 w-full bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"><Sparkles className="mr-2" size={17} />{isAnalyzing ? "Preparing and analyzing your image…" : "Analyze image"}</Button>
         {formError ? <p role="alert" className="mt-4 flex gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm leading-5 text-rose-800 dark:border-rose-900 dark:bg-rose-950/35 dark:text-rose-200"><AlertCircle className="mt-0.5 shrink-0" size={17} />{formError}</p> : null}
         <p className="mt-4 flex gap-2 text-xs leading-5 text-slate-500 dark:text-gray-400"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" size={15} />Your original stays in browser memory. One compact temporary analysis image is sent, then discarded; neither is written to UIT Resource Hub storage or its database.</p>
       </div>

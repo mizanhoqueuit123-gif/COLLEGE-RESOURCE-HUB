@@ -294,3 +294,7 @@
 - [x] Add defensive server-side cleanup and flexible mapping for JSON, fenced JSON, or readable Gemini text with safe display defaults derived from the live response.
 - [x] Harden the scanner client’s mutation result handling so normalized live analyses render and malformed transport responses show clear errors.
 - [x] Add parser-variant regression coverage and validate live Gemini output, TypeScript, production build, and platform regressions.
+- [x] Audit the scanner tRPC mutation result, frontend state usage, and result-card assumptions for remaining response-shape mismatches.
+- [x] Introduce explicit validated scanner-result state and safe client-side result mapping for immediate result-card rendering.
+- [x] Add regression coverage for live-result state mapping and display safety without fabricated fallback output.
+- [x] Validate live scanner rendering behavior, TypeScript, production build, and platform regression suite before publishing.
