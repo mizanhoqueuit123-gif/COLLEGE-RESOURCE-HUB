@@ -318,3 +318,7 @@
 - [x] Create a static component-to-syllabus mapping without storing scan images, image history, or additional raw scan data.
 - [x] Present relevant semesters, subjects, lab applications, and direct catalogue links in the live scanner result card.
 - [x] Add regression coverage and validate academic mapping, resource links, no-image-storage behavior, TypeScript, build, and platform tests before publishing.
+- [x] Audit the current scanner academic mapping and result-card placement for explicit target-year, subject, and practical-experiment details.
+- [x] Extend static component mappings with target B.Tech year, named subjects, and relevant lab-manual or practical experiment titles.
+- [x] Replace the generic learning context with an Academic Curriculum Match section and a working “View College Notes for this Component” action.
+- [x] Add regression coverage and validate concrete curriculum data, notes linking, no-image-storage behavior, TypeScript, build, and platform tests before publishing.

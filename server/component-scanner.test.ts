@@ -106,13 +106,17 @@ describe("AI component scanner", () => {
 
   it("maps identified engineering components to lightweight B.Tech study context and direct UIT catalogue links", () => {
     const transistor = getAcademicContext({ title: "BC547 NPN transistor", objectType: "BJT", summary: "A small signal transistor.", details: "TO-92" });
+    expect(transistor.targetYear).toBe("2nd Year B.Tech");
+    expect(transistor.targetSemester).toBe("Semester 3");
     expect(transistor.subjects).toContainEqual({ semester: "Semester 3", subject: "Analog Electronics & Circuits" });
     expect(transistor.subjects).toContainEqual({ semester: "Semester 5", subject: "Power & Industrial Electronics" });
-    expect(transistor.labUse).toContain("pinout");
+    expect(transistor.practicalExperiment).toContain("common-emitter");
 
     const sensor = getAcademicContext({ title: "LM35 temperature sensor", objectType: "Temperature sensor", summary: "Analogue sensor", details: "TO-92" });
+    expect(sensor.targetYear).toBe("2nd Year B.Tech");
     expect(sensor.subjects).toContainEqual({ semester: "Semester 3", subject: "Sensors & Transducers" });
     expect(sensor.subjects).toContainEqual({ semester: "Semester 4", subject: "Industrial Instrumentation" });
+    expect(sensor.practicalExperiment).toContain("Calibrate");
     expect(getAcademicResourceHref(sensor.resourceQuery)).toBe("/resources?branch=aeie&scope=branch&q=Sensors+Transducers");
   });
 
@@ -203,8 +207,10 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Quick note:");
     expect(scannerPage).toContain("primaryUseLine");
     expect(scannerPage).toContain("Technical reference notes");
-    expect(scannerPage).toContain("B.Tech learning context");
-    expect(scannerPage).toContain("Find related UIT materials");
+    expect(scannerPage).toContain("Academic Curriculum Match");
+    expect(scannerPage).toContain("Target B.Tech year");
+    expect(scannerPage).toContain("Relevant practical experiment");
+    expect(scannerPage).toContain("View College Notes for this Component");
     expect(scannerPage).toContain("getAcademicContext");
     expect(scannerPage).toContain("getAcademicResourceHref");
     expect(scannerPage).toContain('aria-label="Key takeaways"');
