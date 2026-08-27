@@ -50,6 +50,20 @@
       "when": 1787768000000,
       "tag": "0006_enforce_resource_review_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1787811396951,
+      "tag": "0007_classy_shape",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1787812000000,
+      "tag": "0008_iot_telemetry_rolling_retention",
+      "breakpoints": true
     }
   ]
 }

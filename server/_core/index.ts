@@ -12,6 +12,7 @@ import { createContext } from "./context";
 import { listPublicSitemapResources } from "../db";
 import { serveStatic, setupVite } from "./vite";
 import { csrfProtection, issueCsrfToken } from "../security";
+import { registerIotHttpRoutes } from "../iotHttp";
 
 function procedureRateLimit(match: (path: string) => boolean, options: Parameters<typeof rateLimit>[0]) {
   const limiter = rateLimit(options);
@@ -58,6 +59,7 @@ async function startServer() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerStorageProxy(app);
+  registerIotHttpRoutes(app);
   app.use("/api/oauth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many authentication requests. Please wait and try again." } }));
   registerOAuthRoutes(app);
   app.use("/api/local-auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait and try again." } }));

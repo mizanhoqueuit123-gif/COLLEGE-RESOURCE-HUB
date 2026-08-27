@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { ArrowLeft, Bookmark, BookOpen, FolderOpen, Home, LayoutDashboard, LogOut, PanelLeft, Upload, UserRound, Users } from "lucide-react";
+import { ArrowLeft, Bookmark, BookOpen, Cpu, FolderOpen, Home, LayoutDashboard, LogOut, PanelLeft, Upload, UserRound, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -32,6 +32,7 @@ const getMenuItems = (isAdmin: boolean) => [
   { icon: UserRound, label: "Your profile", path: "/profile" },
   { icon: Bookmark, label: "Saved materials", path: "/saved-materials" },
   { icon: FolderOpen, label: "My uploads", path: "/my-uploads" },
+  { icon: Cpu, label: "IoT Lab", path: "/iot-lab" },
   ...(isAdmin ? [{ icon: LayoutDashboard, label: "Admin dashboard", path: "/dashboard" }] : []),
   { icon: Upload, label: "Submit notes", path: "/submit" },
   { icon: BookOpen, label: "Resource catalogue", path: "/resources" },

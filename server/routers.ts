@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { ensureBootstrapRole, getSuperAdminBootstrapStatus } from "./db";
 import { managementRouter } from "./routers/manage";
 import { assistantRouter } from "./routers/assistant";
+import { iotRouter } from "./routers/iot";
 import { publicRouter } from "./routers/public";
 import { studentRouter } from "./routers/student";
 
@@ -27,6 +28,7 @@ export const appRouter = router({
   student: studentRouter,
   management: managementRouter,
   assistant: assistantRouter,
+  iot: iotRouter,
 });
 
 export type AppRouter = typeof appRouter;

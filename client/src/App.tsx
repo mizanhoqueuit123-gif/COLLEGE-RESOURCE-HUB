@@ -15,6 +15,7 @@ import Resources from "./pages/Resources";
 import Profile from "./pages/Profile";
 import MyUploads from "./pages/MyUploads";
 import SavedMaterials from "./pages/SavedMaterials";
+import IotLab from "./pages/IotLab";
 
 function SubmitPage() { return <SubmissionExperience />; }
 
@@ -28,6 +29,7 @@ function Router() {
       <Route path={"/profile"} component={Profile} />
       <Route path={"/my-uploads"} component={MyUploads} />
       <Route path={"/saved-materials"} component={SavedMaterials} />
+      <Route path={"/iot-lab"} component={IotLab} />
       <Route path={"/resources"} component={Resources} />
       <Route path={"/resource/:slug"} component={ResourceDetail} />
       <Route path={"/404"} component={NotFound} />

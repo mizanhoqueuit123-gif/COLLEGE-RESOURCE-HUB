@@ -206,3 +206,8 @@
 - [x] Add manifest, service worker, install prompt, and public PWA metadata without shipping credentials to the client.
 - [x] Build an accessible floating chatbot widget with local message history, loading and error states, and secure server mutation wiring.
 - [x] Add automated coverage and verify production build, PWA assets, and chatbot fallback before requesting the Gemini API key.
+- [ ] Audit protected routing, user ownership patterns, rate limits, and existing scheduled-work infrastructure for IoT Lab integration.
+- [ ] Add secure IoT project, telemetry, actuator, and cleanup-record database structures with ownership, indexes, and 24-hour retention support.
+- [ ] Implement secure project API-key generation, authenticated IoT project management, hardware telemetry ingestion, and actuator control procedures.
+- [ ] Build a protected /iot-lab dashboard with gauge, historical line graph, actuator toggle, and hardware setup guidance.
+- [ ] Configure a managed scheduled cleanup for expired telemetry and add tests covering ownership, key authentication, telemetry retention, and UI flows.
