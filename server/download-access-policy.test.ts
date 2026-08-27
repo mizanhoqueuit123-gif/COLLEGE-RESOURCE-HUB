@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { getPublicResourceDownload, getRequireLoginForDownloads, updateRequireLoginForDownloads } from "./db";
+import { getPublicResourceDownload, getRequireLoginForDownloads, reviewResource, updateRequireLoginForDownloads } from "./db";
 import { getSupabaseSql } from "./supabase";
 
 describe("Require Login for Downloads policy", () => {
@@ -10,7 +10,7 @@ describe("Require Login for Downloads policy", () => {
     let resourceId: number | undefined;
     const originalSetting = await sql<Array<{ value: string }>>`SELECT value FROM settings WHERE key='require_login_for_downloads' LIMIT 1`;
     try {
-      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users ORDER BY id LIMIT 1`;
+      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users WHERE institution_role='super_admin' ORDER BY id LIMIT 1`;
       const [branch] = await sql<Array<{ id: number }>>`SELECT id FROM branches WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [studyYear] = await sql<Array<{ id: number }>>`SELECT id FROM study_years WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [semester] = await sql<Array<{ id: number }>>`SELECT id FROM semesters WHERE is_active=true ORDER BY display_order LIMIT 1`;
@@ -26,11 +26,12 @@ describe("Require Login for Downloads policy", () => {
 
       const rows = await sql<Array<{ id: number }>>`
         INSERT INTO resources (title,slug,subject_id,subject_name,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by)
-        VALUES (${`Guest download verification ${token}`},${`guest-download-${token}`},${null},${`Policy Subject ${token}`},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/policy-test/view','External Google Drive resource',0,'text/uri-list','approved','public',${owner!.id})
+        VALUES (${`Guest download verification ${token}`},${`guest-download-${token}`},${null},${`Policy Subject ${token}`},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/policy-test/view','External Google Drive resource',0,'text/uri-list','pending','private',${owner!.id})
         RETURNING id
       `;
       resourceId = rows[0]?.id;
       expect(resourceId).toBeTruthy();
+      await reviewResource(owner!.id, resourceId!, "approved");
 
       await expect(getPublicResourceDownload(resourceId!)).rejects.toThrow("Login is required");
       await updateRequireLoginForDownloads(owner!.id, false);
@@ -48,6 +49,7 @@ describe("Require Login for Downloads policy", () => {
     } finally {
       if (resourceId) {
         await sql`DELETE FROM resource_events WHERE resource_id=${resourceId}`;
+        await sql`DELETE FROM audit_logs WHERE entity_type='resource' AND entity_id=${String(resourceId)}`;
         await sql`DELETE FROM resources WHERE id=${resourceId}`;
       }
       if (originalSetting[0]) await sql`INSERT INTO settings (key,value) VALUES ('require_login_for_downloads',${originalSetting[0].value}) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`;

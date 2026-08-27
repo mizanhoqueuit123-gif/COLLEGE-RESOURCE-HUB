@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { getAcademicTaxonomy, listPublicResources } from "./db";
+import { getAcademicTaxonomy, listPublicResources, reviewResource } from "./db";
 import { getSupabaseSql } from "./supabase";
 
 describe("approved resource subject filters", () => {
@@ -11,7 +11,7 @@ describe("approved resource subject filters", () => {
     let resourceId: number | undefined;
 
     try {
-      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users ORDER BY id LIMIT 1`;
+      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users WHERE institution_role='super_admin' ORDER BY id LIMIT 1`;
       const [branch] = await sql<Array<{ id: number }>>`SELECT id FROM branches WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [studyYear] = await sql<Array<{ id: number }>>`SELECT id FROM study_years WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [semester] = await sql<Array<{ id: number }>>`SELECT id FROM semesters WHERE is_active=true ORDER BY display_order LIMIT 1`;
@@ -24,11 +24,12 @@ describe("approved resource subject filters", () => {
 
       const rows = await sql<Array<{ id: number }>>`
         INSERT INTO resources (title,slug,subject_id,subject_name,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by)
-        VALUES (${`Dynamic filter verification ${token}`},${`dynamic-filter-${token}`},${null},${subjectName},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/dynamic-filter-verification/view','External verification resource',0,'text/uri-list','approved','public',${owner!.id})
+        VALUES (${`Dynamic filter verification ${token}`},${`dynamic-filter-${token}`},${null},${subjectName},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/dynamic-filter-verification/view','External verification resource',0,'text/uri-list','pending','private',${owner!.id})
         RETURNING id
       `;
       resourceId = rows[0]?.id;
       expect(resourceId).toBeTruthy();
+      await reviewResource(owner!.id, resourceId!, "approved");
 
       const publishedTaxonomy = await getAcademicTaxonomy();
       expect(publishedTaxonomy.approvedSubjects.map(subject => subject.name)).toContain(subjectName);

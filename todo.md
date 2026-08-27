@@ -197,3 +197,7 @@
 - [x] Add 300 ms debounced catalogue search and efficient incremental loading with a 12-item page boundary.
 - [x] Build a global Ctrl/Cmd+K command search and accessible missing-material request modal.
 - [x] Complete dark-mode surface coverage and verify new performance and UX flows across desktop and mobile.
+- [x] Audit the identified Signed fidelity verification test resource, resource schema defaults, approval procedures, and test fixtures for queue bypasses.
+- [x] Remove only the identified dummy resource and any associated test-only storage object or audit records without affecting user content.
+- [x] Enforce pending-only resource creation and Super Admin-exclusive manual approval across all submission paths.
+- [x] Add regression coverage and verify no Signed fidelity verification test record remains in pending or approved public data.

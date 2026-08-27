@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { getPublicResourceBySlug, listApprovedResourcesForManagement, listPendingResources, removeResource } from "./db";
+import { getPublicResourceBySlug, listApprovedResourcesForManagement, listPendingResources, removeResource, reviewResource } from "./db";
 import { getSupabaseSql } from "./supabase";
 
 describe("managed resource removal", () => {
@@ -10,7 +10,7 @@ describe("managed resource removal", () => {
     const resourceIds: number[] = [];
 
     try {
-      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users ORDER BY id LIMIT 1`;
+      const [owner] = await sql<Array<{ id: number }>>`SELECT id FROM users WHERE institution_role='super_admin' ORDER BY id LIMIT 1`;
       const [branch] = await sql<Array<{ id: number }>>`SELECT id FROM branches WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [studyYear] = await sql<Array<{ id: number }>>`SELECT id FROM study_years WHERE is_active=true ORDER BY display_order LIMIT 1`;
       const [semester] = await sql<Array<{ id: number }>>`SELECT id FROM semesters WHERE is_active=true ORDER BY display_order LIMIT 1`;
@@ -25,11 +25,12 @@ describe("managed resource removal", () => {
         const slug = `removal-${status}-${token}`;
         const rows = await sql<Array<{ id: number }>>`
           INSERT INTO resources (title,slug,subject_id,subject_name,branch_id,study_year_id,semester_id,resource_type_id,academic_year,file_key,file_name,file_size,mime_type,status,visibility,uploaded_by)
-          VALUES (${`Removal verification ${status} ${token}`},${slug},${null},${`Removal Subject ${token}`},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/removal-verification/view','External removal verification resource',0,'text/uri-list',${status},${status === "approved" ? "public" : "private"},${owner!.id})
+          VALUES (${`Removal verification ${status} ${token}`},${slug},${null},${`Removal Subject ${token}`},${branch!.id},${studyYear!.id},${semester!.id},${resourceType!.id},'2025-26','external:https://drive.google.com/file/d/removal-verification/view','External removal verification resource',0,'text/uri-list','pending','private',${owner!.id})
           RETURNING id
         `;
         const id = rows[0]!.id;
         resourceIds.push(id);
+        if (status === "approved") await reviewResource(owner!.id, id, "approved");
         return { id, slug };
       };
 
