@@ -84,6 +84,7 @@ async function startServer() {
   app.use("/api/trpc", procedureRateLimit(path => path.includes("public.resources"), { windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many catalogue searches. Please wait a minute and try again." } }));
   app.use("/api/trpc", procedureRateLimit(path => path.includes("student.createUploadSlot") || path.includes("student.submitResource"), { windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many upload requests. Please wait before trying again." } }));
   app.use("/api/trpc", procedureRateLimit(path => path.includes("assistant.chat"), { windowMs: 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many chat messages. Please wait a minute and try again." } }));
+  app.use("/api/trpc", procedureRateLimit(path => path.includes("componentScanner.analyze"), { windowMs: 60 * 1000, limit: 6, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Too many component scans. Please wait a minute and try again." } }));
   app.use("/api/trpc", csrfProtection);
   // tRPC API
   app.use(

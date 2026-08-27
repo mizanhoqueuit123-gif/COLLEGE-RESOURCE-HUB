@@ -8,6 +8,7 @@ import { assistantRouter } from "./routers/assistant";
 import { iotRouter } from "./routers/iot";
 import { publicRouter } from "./routers/public";
 import { studentRouter } from "./routers/student";
+import { componentScannerRouter } from "./routers/componentScanner";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -28,6 +29,7 @@ export const appRouter = router({
   student: studentRouter,
   management: managementRouter,
   assistant: assistantRouter,
+  componentScanner: componentScannerRouter,
   iot: iotRouter,
 });
 

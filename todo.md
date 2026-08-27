@@ -227,3 +227,8 @@
 - [x] Build a static AEIE Study & Research Hub for Semesters 3–8 with curated subject roadmaps, electives, learning resources, and book references.
 - [x] Add a searchable preloaded AEIE subject selector for secure uploads with an Other / Add Custom Subject fallback that retains raw-text submission.
 - [x] Add regression coverage and validate responsive rendering, upload payload behavior, and untouched authentication/welcome flows.
+- [x] Audit the supplied AEIE semester corrections and current AI vision integration patterns without changing working authentication, welcome, or PWA flows.
+- [x] Correct the static AEIE Semesters 3–8 curriculum map and preloaded upload subjects to the supplied official structure.
+- [x] Build a secure AI component scanner page with camera/photo input, bounded visual analysis, component identification, pin guidance, and datasheet references.
+- [x] Add clear public and protected navigation to the scanner while keeping the platform organized and lightweight.
+- [x] Add regression coverage and validate the scanner UI, curriculum selection, static-content boundaries, existing authentication, welcome modals, and production build.
