@@ -232,3 +232,7 @@
 - [x] Build a secure AI component scanner page with camera/photo input, bounded visual analysis, component identification, pin guidance, and datasheet references.
 - [x] Add clear public and protected navigation to the scanner while keeping the platform organized and lightweight.
 - [x] Add regression coverage and validate the scanner UI, curriculum selection, static-content boundaries, existing authentication, welcome modals, and production build.
+- [x] Audit the floating PWA install prompt and scanner image intake to preserve no-storage processing boundaries.
+- [x] Remove the floating Install app control while retaining the static browser shortcut guidance.
+- [x] Allow high-resolution scanner photos through transient browser-side preparation without database or persistent file storage.
+- [x] Add regression coverage and validate no-storage processing, scanner behavior, and production build.

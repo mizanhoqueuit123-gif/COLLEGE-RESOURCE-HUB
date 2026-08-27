@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const invokeLLM = vi.hoisted(() => vi.fn());
 vi.mock("./_core/llm", () => ({ invokeLLM }));
 
-import { componentAnalysis, componentScanInput, componentScannerRouter, MAX_IMAGE_BYTES } from "./routers/componentScanner";
+import { componentAnalysis, componentScanInput, componentScannerRouter } from "./routers/componentScanner";
 
 const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
 const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
@@ -13,6 +13,7 @@ const scannerPage = readFileSync(resolve(import.meta.dirname, "../client/src/pag
 const scannerRouter = readFileSync(resolve(import.meta.dirname, "../server/routers/componentScanner.ts"), "utf8");
 const server = readFileSync(resolve(import.meta.dirname, "../server/_core/index.ts"), "utf8");
 const welcome = readFileSync(resolve(import.meta.dirname, "../client/src/components/WelcomeOverlay.tsx"), "utf8");
+const pwaPrompt = readFileSync(resolve(import.meta.dirname, "../client/src/components/PwaInstallPrompt.tsx"), "utf8");
 
 const validImage = `data:image/png;base64,${"A".repeat(160)}`;
 const mockResult = {
@@ -30,11 +31,9 @@ const mockResult = {
 describe("AI component scanner", () => {
   beforeEach(() => invokeLLM.mockReset());
 
-  it("accepts only bounded supported image data URLs", () => {
+  it("accepts supported image data URLs without an input-file byte restriction", () => {
     expect(componentScanInput.safeParse({ imageDataUrl: validImage }).success).toBe(true);
     expect(componentScanInput.safeParse({ imageDataUrl: `data:image/gif;base64,${"A".repeat(160)}` }).success).toBe(false);
-    const oversized = `data:image/jpeg;base64,${"A".repeat(Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 16)}`;
-    expect(componentScanInput.safeParse({ imageDataUrl: oversized }).success).toBe(false);
   });
 
   it("asks the server-side visual model for strict structured output and returns validated analysis", async () => {
@@ -47,8 +46,14 @@ describe("AI component scanner", () => {
 
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
     expect(scannerRouter).toContain("protectedProcedure");
-    expect(scannerRouter).toContain("MAX_IMAGE_BYTES");
-    expect(scannerPage).toContain("not written to UIT Resource Hub storage or its database");
+    expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS");
+    expect(scannerRouter).not.toContain("MAX_IMAGE_BYTES");
+    expect(scannerPage).toContain("prepareImageForAnalysis");
+    expect(scannerPage).toContain("INITIAL_MAX_ANALYSIS_DIMENSION");
+    expect(scannerPage).toContain("releaseSelectedImage();");
+    expect(scannerPage).toContain("No manual resize or compression is required.");
+    expect(scannerPage).toContain("neither is written to UIT Resource Hub storage or its database");
+    expect(scannerPage).not.toContain("Image too large");
     expect(scannerRouter).not.toContain("storagePut");
     expect(scannerRouter).not.toContain("insert(");
     expect(server).toContain("componentScanner.analyze");
@@ -58,6 +63,14 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).not.toContain("GEMINI_API_KEY");
     expect(welcome).toContain("sessionStorage.getItem(storageKey)");
+  });
+
+  it("removes the fixed install button while retaining background service-worker registration", () => {
+    expect(pwaPrompt).toContain('navigator.serviceWorker.register("/sw.js")');
+    expect(pwaPrompt).toContain("return null;");
+    expect(pwaPrompt).not.toContain("Install app");
+    expect(pwaPrompt).not.toContain("fixed bottom-");
+    expect(pwaPrompt).not.toContain("beforeinstallprompt");
   });
 
   it("registers clean scanner navigation without disturbing the static AEIE route", () => {

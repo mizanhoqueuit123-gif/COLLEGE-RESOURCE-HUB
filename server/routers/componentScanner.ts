@@ -3,17 +3,12 @@ import { z } from "zod";
 import { invokeLLM } from "../_core/llm";
 import { protectedProcedure, router } from "../_core/trpc";
 
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const MAX_DATA_URL_CHARS = 4_300_000;
+const MAX_ANALYSIS_PAYLOAD_CHARS = 6_800_000;
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 const componentScanInput = z.object({
-  imageDataUrl: z.string().trim().min(100).max(MAX_DATA_URL_CHARS).regex(IMAGE_DATA_URL, "Use a JPG, PNG, or WebP image."),
+  imageDataUrl: z.string().trim().min(100).max(MAX_ANALYSIS_PAYLOAD_CHARS).regex(IMAGE_DATA_URL, "Use a JPG, PNG, or WebP image."),
   hint: z.string().trim().max(140).optional(),
-}).superRefine((input, context) => {
-  const encoded = input.imageDataUrl.slice(input.imageDataUrl.indexOf(",") + 1);
-  const estimatedBytes = Math.floor((encoded.length * 3) / 4) - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
-  if (estimatedBytes > MAX_IMAGE_BYTES) context.addIssue({ code: "custom", path: ["imageDataUrl"], message: "Image too large. Use a JPG, PNG, or WebP image up to 3 MB." });
 });
 
 const componentAnalysis = z.object({
@@ -83,4 +78,4 @@ export const componentScannerRouter = router({
   }),
 });
 
-export { MAX_IMAGE_BYTES, componentAnalysis, componentScanInput };
+export { componentAnalysis, componentScanInput };
