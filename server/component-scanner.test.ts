@@ -186,6 +186,11 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
     expect(scannerPage).not.toContain("Fallback reference guide:");
     expect(scannerPage).toContain("Live Gemini visual analysis:");
+    expect(scannerPage).toContain("Key takeaways");
+    expect(scannerPage).toContain("Quick note:");
+    expect(scannerPage).toContain("primaryUseLine");
+    expect(scannerPage).toContain("Technical reference notes");
+    expect(scannerPage).toContain('aria-label="Key takeaways"');
     expect(scannerPage).toContain("Universal Object &amp; Component Scanner");
     expect(scannerPage).toContain("Pin guidance");
     expect(scannerPage).not.toContain("navigator.mediaDevices.getUserMedia");

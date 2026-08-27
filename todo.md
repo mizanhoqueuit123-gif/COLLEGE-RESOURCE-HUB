@@ -302,3 +302,7 @@
 - [x] Implement the unified authenticated scanner procedure with scanner-only CSRF bypass, 45-second timeouts, compact in-memory images, strict output validation, and resilient Gemini parsing.
 - [x] Reconnect the scanner UI to the unified procedure with explicit validated result state and clear non-blocking errors.
 - [x] Add unified scanner-stack regression coverage and validate live output, TypeScript, production build, interface, and complete platform test suite.
+- [x] Audit the scanner result-card structure for stable, validated Key Takeaways and icon-led presentation enhancements.
+- [x] Add a concise Key Takeaways panel and improve visible-detail, pin, and reference-note grouping with professional icons.
+- [x] Add regression coverage for enhanced result-card display safety without changing live Gemini analysis behavior.
+- [x] Validate the upgraded scanner interface, TypeScript, production build, and full platform regression suite before publishing.

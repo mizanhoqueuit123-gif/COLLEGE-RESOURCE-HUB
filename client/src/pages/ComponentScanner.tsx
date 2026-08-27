@@ -159,15 +159,25 @@ function withClientTimeout<T>(task: Promise<T>, timeoutMs = 45_000) {
   });
 }
 
+function primaryUseLine(result: AnalysisResult) {
+  const firstSentence = result.technicalOrGeneralDetails.split(/(?<=[.!?])\s/)[0]?.trim();
+  return textValue(firstSentence, result.objectType, 200);
+}
+
 function ResultPanel({ result }: { result: AnalysisResult }) {
   const electronicsResult = result.objectCategory === "electronics";
   const referenceHref = `https://www.google.com/search?q=${encodeURIComponent(result.referenceSearchTerm)}`;
+  const primaryUse = primaryUseLine(result);
 
   return <div aria-live="polite">
     <div className="mb-5 flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm leading-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
       <CheckCircle2 className="mt-0.5 shrink-0" size={17} />
       <span><strong>Live Gemini visual analysis:</strong> the structured result below was generated from the submitted image.</span>
     </div>
+    <section aria-label="Key takeaways" className="mb-5 overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 shadow-sm dark:border-indigo-900 dark:from-indigo-950/45 dark:via-gray-900 dark:to-sky-950/30">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 px-4 py-3 dark:border-indigo-900"><span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-indigo-700 dark:text-indigo-200"><Sparkles size={15} />Key takeaways</span><Badge variant="outline" className={confidenceStyle(result.confidence)}>{result.confidence} confidence</Badge></div>
+      <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"><div><p className="text-sm font-semibold text-slate-900 dark:text-white">{result.title}</p><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-gray-300">{result.objectType} · {categoryLabel(result.objectCategory)}</p></div><p className="flex gap-2 text-sm leading-5 text-slate-700 dark:text-gray-200"><CircuitBoard className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-300" size={16} /><span><strong>Quick note:</strong> {primaryUse}</span></p></div>
+    </section>
     <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 dark:border-gray-700 sm:flex-row sm:items-start">
       <div>
         <p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-300">Step 2 · Review carefully</p>
@@ -183,17 +193,17 @@ function ResultPanel({ result }: { result: AnalysisResult }) {
     <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-900">
       <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><FileImage size={15} />Visible details</p>
       <dl className="mt-3 divide-y divide-slate-200 dark:divide-gray-700">
-        {result.visibleDetails.map((detail, index) => <div className="grid gap-1 py-3 sm:grid-cols-[9rem_1fr]" key={`${detail.label}-${index}`}><dt className="font-semibold text-slate-800 dark:text-white">{detail.label}</dt><dd className="text-sm leading-6 text-slate-600 dark:text-gray-300">{detail.value}</dd></div>)}
+        {result.visibleDetails.map((detail, index) => <div className="grid gap-2 py-3 sm:grid-cols-[9rem_1fr]" key={`${detail.label}-${index}`}><dt className="inline-flex items-start gap-2 font-semibold text-slate-800 dark:text-white"><FileImage className="mt-0.5 shrink-0 text-indigo-500 dark:text-indigo-300" size={14} />{detail.label}</dt><dd className="text-sm leading-6 text-slate-600 dark:text-gray-300">{detail.value}</dd></div>)}
       </dl>
     </div>
     {electronicsResult ? <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-900">
       <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><CircuitBoard size={15} />Pin guidance</p>
       {result.pinGuidance.length ? <dl className="mt-3 divide-y divide-slate-200 dark:divide-gray-700">
-        {result.pinGuidance.map((pin, index) => <div className="grid gap-1 py-3 sm:grid-cols-[9rem_1fr]" key={`${pin.pin}-${index}`}><dt className="font-semibold text-slate-800 dark:text-white">{pin.pin}</dt><dd className="text-sm leading-6 text-slate-600 dark:text-gray-300">{pin.function}</dd></div>)}
+        {result.pinGuidance.map((pin, index) => <div className="grid gap-2 py-3 sm:grid-cols-[9rem_1fr]" key={`${pin.pin}-${index}`}><dt className="inline-flex items-start gap-2 font-semibold text-slate-800 dark:text-white"><CircuitBoard className="mt-0.5 shrink-0 text-indigo-500 dark:text-indigo-300" size={14} />{pin.pin}</dt><dd className="text-sm leading-6 text-slate-600 dark:text-gray-300">{pin.function}</dd></div>)}
       </dl> : <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-gray-300">No safe pin guidance could be verified from the visible image. Use the exact manufacturer datasheet.</p>}
     </div> : null}
-    <div className="mt-5">
-      <p className="text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400">{electronicsResult ? "Technical details" : "Reference details"}</p>
+    <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500 dark:text-gray-400"><BookOpenCheck size={15} />{electronicsResult ? "Technical reference notes" : "Reference notes"}</p>
       <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-gray-200">{result.technicalOrGeneralDetails}</p>
     </div>
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
