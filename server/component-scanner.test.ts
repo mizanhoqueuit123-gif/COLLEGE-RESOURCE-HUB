@@ -59,6 +59,14 @@ describe("AI component scanner", () => {
     expect(server).toContain("componentScanner.analyze");
     expect(server).toContain("limit: 6");
     expect(scannerPage).toContain('capture="environment"');
+    expect(scannerPage).toContain("navigator.mediaDevices.getUserMedia");
+    expect(scannerPage).toContain('facingMode: { ideal: "environment" }');
+    expect(scannerPage).toContain("Live device camera preview");
+    expect(scannerPage).toContain("captureCameraFrame");
+    expect(scannerPage).toContain("onLoadedMetadata={() => setCameraReady(true)}");
+    expect(scannerPage).toContain("disabled={!cameraReady}");
+    expect(scannerPage).toContain("getTracks().forEach(track => track.stop())");
+    expect(scannerPage).toContain("Use native camera/photo picker instead");
     expect(scannerPage).toContain("Use device camera");
     expect(scannerPage).toContain("Upload photo");
     expect(scannerPage).not.toContain("GEMINI_API_KEY");

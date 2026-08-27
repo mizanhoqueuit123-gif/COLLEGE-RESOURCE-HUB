@@ -236,3 +236,7 @@
 - [x] Remove the floating Install app control while retaining the static browser shortcut guidance.
 - [x] Allow high-resolution scanner photos through transient browser-side preparation without database or persistent file storage.
 - [x] Add regression coverage and validate no-storage processing, scanner behavior, and production build.
+- [x] Audit the scanner capture control and safe layout-cleanup points without changing AEIE, uploads, navigation, authentication, or welcome behavior.
+- [x] Add a permission-aware live device-camera preview with capture, clear recovery feedback, and reliable media-stream cleanup.
+- [x] Refine only relevant spacing and visual hierarchy to reduce scanner and shared-shell clutter without removing working content.
+- [x] Add regression coverage and validate protected features, responsive layout, camera behavior, type safety, and production build.
