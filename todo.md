@@ -243,3 +243,7 @@
 - [x] Audit the current scanner click-to-camera handoff and browser permission capabilities without changing existing features.
 - [x] Ensure the camera button invokes the native browser permission request and attaches the approved stream to the live preview immediately.
 - [x] Add regression coverage and validate permission-trigger semantics, camera cleanup, type safety, and production build.
+- [x] Audit scanner capture controls and analysis failure messaging while preserving no-storage, authentication, and existing routes.
+- [x] Replace the live stream controls with native mobile camera and gallery inputs, including a dependable native-camera fallback.
+- [x] Normalize HTML or other non-JSON analysis failures into a clear, persistent scanner error message.
+- [x] Add regression coverage and validate native picker behavior, safe failure handling, existing features, type safety, and production build.
