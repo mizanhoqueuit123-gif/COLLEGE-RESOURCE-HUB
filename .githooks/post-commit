@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+# Push successful local commits when the project has been connected to GitHub.
+# This hook intentionally never blocks a completed local commit if the network
+# or GitHub is temporarily unavailable.
+if git remote get-url github >/dev/null 2>&1; then
+  git push github HEAD:main >/dev/null 2>&1 || printf '%s\n' 'GitHub auto-push could not complete; retry with: git push github HEAD:main' >&2
+fi
+exit 0

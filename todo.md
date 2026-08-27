@@ -306,3 +306,7 @@
 - [x] Add a concise Key Takeaways panel and improve visible-detail, pin, and reference-note grouping with professional icons.
 - [x] Add regression coverage for enhanced result-card display safety without changing live Gemini analysis behavior.
 - [x] Validate the upgraded scanner interface, TypeScript, production build, and full platform regression suite before publishing.
+- [ ] Inspect the local project repository and connected GitHub repository main branch before safe synchronization.
+- [ ] Commit and push the current tested project state to the connected COLLEGE-RESOURCE-HUB repository main branch without overwriting unrelated remote work.
+- [ ] Record durable repository workflow guidance to commit and push future tested, published updates automatically when the connected GitHub integration is available.
+- [ ] Verify the remote commit and report the initial synchronization and future-workflow boundary.
