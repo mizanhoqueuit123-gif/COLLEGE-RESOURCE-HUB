@@ -310,3 +310,7 @@
 - [x] Commit and push the current tested project state to the connected COLLEGE-RESOURCE-HUB repository main branch without overwriting unrelated remote work.
 - [x] Record durable repository workflow guidance to commit and push future tested, published updates automatically when the connected GitHub integration is available.
 - [x] Verify the remote commit and report the initial synchronization and future-workflow boundary.
+- [x] Audit the current floating assistant, navigation routes, and shared controls for a non-conflicting local quick-command interface.
+- [x] Add a responsive floating command assistant with typed input, visible navigation/toggle command chips, and supported-browser voice recognition.
+- [x] Connect instant local commands to navigation and safe panel actions without affecting the live Gemini scanner or existing academic chat flow.
+- [x] Add regression coverage and validate command responsiveness, voice fallback, TypeScript, build, and full platform behavior before publishing.
