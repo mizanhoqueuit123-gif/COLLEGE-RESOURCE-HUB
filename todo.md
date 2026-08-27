@@ -214,3 +214,7 @@
 - [x] Audit public header and profile-dropdown navigation patterns for adding protected IoT Lab access.
 - [x] Add responsive IoT Lab links to the public navigation and authenticated account menu without changing route protection.
 - [x] Add regression coverage, verify navigation at desktop and mobile widths, and publish the update.
+- [x] Audit authenticated user metadata, dashboard and IoT Lab shells, and existing global motion rules for safe personalization.
+- [x] Add lightweight reduced-motion-aware welcome animation and dynamic greetings with a Welcome, Explorer fallback.
+- [x] Add a static zero-database Getting Started Learn IoT roadmap with ESP32/Arduino milestones, Wokwi simulations, and documentation links.
+- [x] Add regression coverage and verify protected-route authentication behavior remains unchanged across desktop and mobile.

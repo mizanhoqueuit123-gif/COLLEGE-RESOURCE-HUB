@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GlobalCommandPalette } from "@/components/public/GlobalCommandPalette";
 import { AcademicChatWidget } from "@/components/AcademicChatWidget";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
+import { WelcomeSplash } from "@/components/WelcomeSplash";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -54,6 +55,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <WelcomeSplash />
           <GlobalCommandPalette />
           <PwaInstallPrompt />
           <AcademicChatWidget />
