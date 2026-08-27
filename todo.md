@@ -251,3 +251,8 @@
 - [x] Normalize visual-analysis provider responses and return a clearly labeled safe fallback component result when the provider cannot respond.
 - [x] Verify camera and gallery controls remain standard native image file inputs with direct mobile capture support.
 - [x] Add regression coverage and validate scanner results, fallback behavior, native pickers, existing platform flows, and production build.
+- [x] Audit the scanner analysis schema, vision prompt, fallback behavior, and native picker implementation for universal-object support.
+- [x] Extend the server-side vision contract to safely analyze electronics and general objects with category-appropriate structured facts.
+- [x] Update the scanner page to present universal results and clearly distinguish electronics pin guidance from general-object information.
+- [x] Add robust no-persistence fallback guidance for common electronics, vehicles, plants, devices, and unknown objects when live analysis fails.
+- [x] Add regression coverage and validate universal scanner behavior, native inputs, no-storage guarantees, existing features, type safety, and production build.

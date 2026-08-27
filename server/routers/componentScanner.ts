@@ -4,6 +4,7 @@ import { protectedProcedure, router } from "../_core/trpc";
 
 const MAX_ANALYSIS_PAYLOAD_CHARS = 6_800_000;
 const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const objectCategories = ["electronics", "vehicle", "plant", "device", "general", "uncertain"] as const;
 
 const componentScanInput = z.object({
   imageDataUrl: z.string().trim().min(100).max(MAX_ANALYSIS_PAYLOAD_CHARS).regex(IMAGE_DATA_URL, "Use a JPG, PNG, or WebP image."),
@@ -12,34 +13,38 @@ const componentScanInput = z.object({
 
 const componentAnalysis = z.object({
   analysisSource: z.enum(["ai", "fallback"]),
-  partNumber: z.string().trim().min(1).max(100),
-  componentType: z.string().trim().min(1).max(120),
+  objectCategory: z.enum(objectCategories),
+  title: z.string().trim().min(1).max(110),
+  objectType: z.string().trim().min(1).max(140),
   confidence: z.enum(["high", "medium", "low"]),
-  description: z.string().trim().min(1).max(700),
-  pinConfiguration: z.array(z.object({ pin: z.string().trim().min(1).max(80), function: z.string().trim().min(1).max(240) })).min(1).max(20),
-  workingPrinciple: z.string().trim().min(1).max(900),
-  datasheetSearchTerm: z.string().trim().min(1).max(160),
+  summary: z.string().trim().min(1).max(800),
+  visibleDetails: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(260) })).min(1).max(6),
+  pinGuidance: z.array(z.object({ pin: z.string().trim().min(1).max(80), function: z.string().trim().min(1).max(240) })).max(20),
+  technicalOrGeneralDetails: z.string().trim().min(1).max(1000),
+  referenceSearchTerm: z.string().trim().min(1).max(180),
   verificationSteps: z.array(z.string().trim().min(1).max(260)).min(1).max(4),
-  safetyNote: z.string().trim().min(1).max(280),
+  safetyNote: z.string().trim().min(1).max(300),
 });
 
 const componentAnalysisSchema = {
-  name: "electronic_component_analysis",
+  name: "universal_object_analysis",
   strict: true,
   schema: {
     type: "object",
     properties: {
-      partNumber: { type: "string" },
-      componentType: { type: "string" },
+      objectCategory: { type: "string", enum: objectCategories },
+      title: { type: "string" },
+      objectType: { type: "string" },
       confidence: { type: "string", enum: ["high", "medium", "low"] },
-      description: { type: "string" },
-      pinConfiguration: { type: "array", items: { type: "object", properties: { pin: { type: "string" }, function: { type: "string" } }, required: ["pin", "function"], additionalProperties: false } },
-      workingPrinciple: { type: "string" },
-      datasheetSearchTerm: { type: "string" },
+      summary: { type: "string" },
+      visibleDetails: { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"], additionalProperties: false } },
+      pinGuidance: { type: "array", items: { type: "object", properties: { pin: { type: "string" }, function: { type: "string" } }, required: ["pin", "function"], additionalProperties: false } },
+      technicalOrGeneralDetails: { type: "string" },
+      referenceSearchTerm: { type: "string" },
       verificationSteps: { type: "array", items: { type: "string" } },
       safetyNote: { type: "string" },
     },
-    required: ["partNumber", "componentType", "confidence", "description", "pinConfiguration", "workingPrinciple", "datasheetSearchTerm", "verificationSteps", "safetyNote"],
+    required: ["objectCategory", "title", "objectType", "confidence", "summary", "visibleDetails", "pinGuidance", "technicalOrGeneralDetails", "referenceSearchTerm", "verificationSteps", "safetyNote"],
     additionalProperties: false,
   },
 } as const;
@@ -49,7 +54,7 @@ function contentText(content: string | Array<unknown>) {
   return content.filter((item): item is { type: "text"; text: string } => typeof item === "object" && item !== null && "type" in item && (item as { type?: unknown }).type === "text" && "text" in item && typeof (item as { text?: unknown }).text === "string").map(item => item.text).join("\n");
 }
 
-function parseComponentAnalysis(text: string) {
+function parseObjectAnalysis(text: string) {
   const unwrapped = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   const parsed = JSON.parse(unwrapped) as Record<string, unknown>;
   return componentAnalysis.parse({ ...parsed, analysisSource: "ai" });
@@ -57,65 +62,35 @@ function parseComponentAnalysis(text: string) {
 
 function fallbackAnalysis(hint?: string) {
   const normalizedHint = hint?.toLowerCase() ?? "";
-  if (normalizedHint.includes("bc547")) {
-    return componentAnalysis.parse({
-      analysisSource: "fallback",
-      partNumber: "BC547 reference example — not photo-verified",
-      componentType: "NPN bipolar junction transistor (educational reference)",
-      confidence: "low",
-      description: "The visual analyzer is unavailable, so this is a BC547 learning reference based only on the typed context. It is not a photo identification.",
-      pinConfiguration: [{ pin: "TO-92 leads", function: "BC547 lead order can vary by manufacturer and viewing orientation. Confirm the exact datasheet before wiring." }],
-      workingPrinciple: "A BJT uses a small base current to control current through collector and emitter. The actual device characteristics depend on the verified part and manufacturer.",
-      datasheetSearchTerm: "BC547 transistor manufacturer datasheet",
-      verificationSteps: ["Read the complete package marking.", "Compare the package orientation with the manufacturer datasheet.", "Check pin order with a multimeter or transistor tester before connecting it."],
-      safetyNote: "This is not a verified identification. Power circuits off and consult the manufacturer datasheet before wiring; do not use it for mains or high-voltage work.",
-    });
-  }
-  if (normalizedHint.includes("lm35")) {
-    return componentAnalysis.parse({
-      analysisSource: "fallback",
-      partNumber: "LM35 reference example — not photo-verified",
-      componentType: "Analog temperature sensor (educational reference)",
-      confidence: "low",
-      description: "The visual analyzer is unavailable, so this is an LM35 learning reference based only on the typed context. It is not a photo identification.",
-      pinConfiguration: [{ pin: "TO-92 leads", function: "LM35 lead order depends on package orientation; verify the exact manufacturer datasheet before applying power." }],
-      workingPrinciple: "An LM35 family sensor produces an analog voltage proportional to temperature. Supply range, accuracy, and lead order must be confirmed from the verified datasheet.",
-      datasheetSearchTerm: "LM35 temperature sensor manufacturer datasheet",
-      verificationSteps: ["Read the complete package marking.", "Confirm package orientation against the manufacturer datasheet.", "Measure supply and output carefully on a low-voltage test setup."],
-      safetyNote: "This is not a verified identification. Power circuits off and consult the manufacturer datasheet before wiring; do not use it for mains or high-voltage work.",
-    });
-  }
-  return componentAnalysis.parse({
-    analysisSource: "fallback",
-    partNumber: "Uncertain component — fallback guidance",
-    componentType: "Unverified electronic component",
-    confidence: "low",
-    description: "The visual analyzer could not return a complete response. This fallback is a safe guide only; it does not identify the photo.",
-    pinConfiguration: [{ pin: "Pinout unverified", function: "Do not infer pin order from this fallback. Read the printed marking and compare the exact package with a manufacturer datasheet." }],
-    workingPrinciple: "A component’s operating principle cannot be safely determined without a verified part marking and package orientation.",
-    datasheetSearchTerm: "electronic component marking manufacturer datasheet",
-    verificationSteps: ["Take a close, straight-on photo of the full printed marking.", "Search the exact marking with the package type and manufacturer when visible.", "Verify the pinout with the manufacturer datasheet before applying power."],
-    safetyNote: "This is not a verified identification. Keep power off until the exact component and pinout are confirmed; avoid mains or high-voltage work unless supervised.",
-  });
+  const base = {
+    analysisSource: "fallback" as const,
+    confidence: "low" as const,
+    safetyNote: "This fallback is not a verified photo identification. Check reliable documentation and avoid safety-critical decisions based on it alone.",
+  };
+  if (normalizedHint.includes("bc547")) return componentAnalysis.parse({ ...base, objectCategory: "electronics", title: "BC547 reference example — not photo-verified", objectType: "NPN bipolar junction transistor (educational reference)", summary: "The vision service is unavailable, so this is a BC547 learning reference based only on the typed context, not on image recognition.", visibleDetails: [{ label: "What to check", value: "Read the complete body marking and identify the manufacturer before wiring." }], pinGuidance: [{ pin: "TO-92 leads", function: "Lead order can vary by manufacturer and viewing orientation. Confirm the exact datasheet before wiring." }], technicalOrGeneralDetails: "A BJT uses a small base current to control collector-emitter current. Actual ratings and pin order depend on the verified part.", referenceSearchTerm: "BC547 transistor manufacturer datasheet", verificationSteps: ["Read the complete package marking.", "Compare orientation with the manufacturer datasheet.", "Check pin order with a multimeter or transistor tester before connecting it."], });
+  if (normalizedHint.includes("lm35")) return componentAnalysis.parse({ ...base, objectCategory: "electronics", title: "LM35 reference example — not photo-verified", objectType: "Analog temperature sensor (educational reference)", summary: "The vision service is unavailable, so this is an LM35 learning reference based only on the typed context, not on image recognition.", visibleDetails: [{ label: "What to check", value: "Read the full package marking and package style before applying power." }], pinGuidance: [{ pin: "TO-92 leads", function: "Lead order depends on the package orientation. Verify the exact manufacturer datasheet before applying power." }], technicalOrGeneralDetails: "The LM35 family produces an analog voltage proportional to temperature. Supply range, accuracy, and lead order must be confirmed from the verified datasheet.", referenceSearchTerm: "LM35 temperature sensor manufacturer datasheet", verificationSteps: ["Read the complete package marking.", "Confirm orientation against the manufacturer datasheet.", "Measure supply and output only on a low-voltage test setup."], });
+  if (/(car|vehicle|automobile|sedan|suv|truck)/.test(normalizedHint)) return componentAnalysis.parse({ ...base, objectCategory: "vehicle", title: "Vehicle reference guide — not photo-verified", objectType: "Unverified road vehicle", summary: "The vision service is unavailable. This is a general vehicle reference based only on the typed context, not an identification of the image, make, model, year, or history.", visibleDetails: [{ label: "What to verify", value: "Look for the manufacturer badge, model badge, body style, and official specification plate." }], pinGuidance: [], technicalOrGeneralDetails: "Vehicle specifications vary substantially by make, model, market, year, and optional equipment. Use an official manufacturer source or registration documents for factual details.", referenceSearchTerm: "vehicle make model official specifications", verificationSteps: ["Read the visible manufacturer and model badges.", "Compare the body shape and model year against official materials.", "Use the vehicle identification number only through authorized official channels."], });
+  if (/(plant|leaf|flower|tree|herb)/.test(normalizedHint)) return componentAnalysis.parse({ ...base, objectCategory: "plant", title: "Plant reference guide — not photo-verified", objectType: "Unverified plant or botanical specimen", summary: "The vision service is unavailable. This is a general plant-observation guide based only on the typed context, not a species identification from the image.", visibleDetails: [{ label: "What to observe", value: "Note leaf arrangement, edge shape, flowers, fruit, bark, and growing location." }], pinGuidance: [], technicalOrGeneralDetails: "Plant identification requires multiple observable traits and can be unsafe when confused species look alike. Use a local field guide or qualified botanist for confirmation.", referenceSearchTerm: "plant identification leaf flower local field guide", verificationSteps: ["Capture leaves and flowers from multiple angles.", "Record location and season.", "Confirm with a regional field guide before handling or consuming any specimen."], });
+  if (/(arduino|esp32|microcontroller|sensor|device)/.test(normalizedHint)) return componentAnalysis.parse({ ...base, objectCategory: "device", title: "Device reference guide — not photo-verified", objectType: "Unverified electronic device or development board", summary: "The vision service is unavailable. This is a general device reference based only on the typed context, not an identification from the image.", visibleDetails: [{ label: "What to verify", value: "Read the board silkscreen, module label, revision, and connector markings." }], pinGuidance: [], technicalOrGeneralDetails: "Development boards and modules can look alike while using different voltage levels, pin mappings, and firmware. Confirm the exact board documentation before wiring.", referenceSearchTerm: "electronic device board marking official documentation", verificationSteps: ["Read every visible board marking.", "Locate the matching official documentation.", "Confirm voltage and pin labels before connecting peripherals."], });
+  return componentAnalysis.parse({ ...base, objectCategory: "uncertain", title: "Uncertain object — fallback guidance", objectType: "Unverified object", summary: "The vision service could not return a complete result. This is a safe observation guide only; it does not identify the uploaded photo.", visibleDetails: [{ label: "Helpful next photo", value: "Show labels, markings, distinctive features, and the complete object in even lighting." }], pinGuidance: [], technicalOrGeneralDetails: "A reliable identification needs clear visible context. Avoid making safety, repair, medical, legal, or purchasing decisions from an unverified image result.", referenceSearchTerm: "identify object visible marking reliable reference", verificationSteps: ["Take a clear front and back photo.", "Include visible labels or markings.", "Compare only against reliable official or expert references."], });
 }
 
-/** An authenticated, no-persistence visual analysis endpoint for student component-identification requests. */
+/** Authenticated, no-persistence visual analysis endpoint for electronics and general objects. */
 export const componentScannerRouter = router({
   analyze: protectedProcedure.input(componentScanInput).mutation(async ({ input }) => {
-    const hint = input.hint ? `The student supplied this optional context: “${input.hint}”. Treat it as unverified context only.` : "No student context was supplied.";
+    const hint = input.hint ? `The user supplied this optional context: “${input.hint}”. Treat it as unverified context only.` : "No optional context was supplied.";
     try {
       const response = await invokeLLM({
         model: "gemini-3-flash-preview",
-        maxTokens: 2400,
+        maxTokens: 2600,
         response_format: { type: "json_schema", json_schema: componentAnalysisSchema },
         messages: [
-          { role: "system", content: "You are a cautious electronics lab assistant. Analyze only visible markings, package clues, and observable pin labels. Never invent a part number, manufacturer, pinout, electrical rating, or datasheet. When markings or pin labels are not sufficiently readable, use partNumber 'Uncertain', componentType 'Uncertain component', confidence 'low', a single pin configuration entry explaining that the pinout cannot be verified from this image, and verification steps that ask for a sharper straight-on marking photo. Treat any user hint as unverified. Keep advice educational. Include a clear safety note that the user must power circuits off, consult the manufacturer datasheet, and avoid mains or high-voltage work unless supervised." },
-          { role: "user", content: [{ type: "text", text: `Identify this electronic component or IC. ${hint}` }, { type: "image_url", image_url: { url: input.imageDataUrl, detail: "high" } }] },
+          { role: "system", content: "You are a cautious universal visual-analysis assistant. Analyze an electronic component, car, plant, device, or general object only from visible evidence. Return the required schema exactly. Set objectCategory to electronics, vehicle, plant, device, general, or uncertain. visibleDetails must describe visual evidence or explicitly say what is unreadable. Use pinGuidance only for electronics with readable, supportable package/pin information; otherwise return an empty array. technicalOrGeneralDetails can explain general specifications, operation, or history but must not invent precise make, model, year, owner, location, ratings, pinout, or datasheet facts. Never identify people or infer sensitive traits. For unclear images, use title 'Uncertain object', category 'uncertain', and low confidence. Treat the user hint as unverified. For vehicles, do not claim a precise model/year without clear badge evidence and do not infer vehicle history. For plants, do not claim edible, medicinal, or toxic status. Always direct the user to verify through reliable official or expert references and include a practical safety note." },
+          { role: "user", content: [{ type: "text", text: `Analyze the uploaded object. ${hint}` }, { type: "image_url", image_url: { url: input.imageDataUrl, detail: "high" } }] },
         ],
       });
       const content = response.choices[0]?.message.content;
-      const text = content ? contentText(content) : "";
-      return parseComponentAnalysis(text);
+      return parseObjectAnalysis(content ? contentText(content) : "");
     } catch {
       return fallbackAnalysis(input.hint);
     }

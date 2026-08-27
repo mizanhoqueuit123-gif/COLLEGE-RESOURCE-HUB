@@ -18,13 +18,15 @@ const pwaPrompt = readFileSync(resolve(import.meta.dirname, "../client/src/compo
 const validImage = `data:image/png;base64,${"A".repeat(160)}`;
 const mockResult = {
   analysisSource: "ai",
-  partNumber: "BC547",
-  componentType: "NPN bipolar junction transistor",
+  objectCategory: "electronics",
+  title: "BC547",
+  objectType: "NPN bipolar junction transistor",
   confidence: "high",
-  description: "The visible marking is consistent with a BC547 transistor package.",
-  pinConfiguration: [{ pin: "Verify package orientation", function: "Confirm the manufacturer datasheet pinout before wiring." }],
-  workingPrinciple: "An NPN transistor uses a small base current to control collector-emitter current.",
-  datasheetSearchTerm: "BC547 transistor",
+  summary: "The visible marking is consistent with a BC547 transistor package.",
+  visibleDetails: [{ label: "Visible marking", value: "BC547" }],
+  pinGuidance: [{ pin: "Verify package orientation", function: "Confirm the manufacturer datasheet pinout before wiring." }],
+  technicalOrGeneralDetails: "An NPN transistor uses a small base current to control collector-emitter current.",
+  referenceSearchTerm: "BC547 transistor datasheet",
   verificationSteps: ["Compare the printed marking with the manufacturer datasheet."],
   safetyNote: "Power the circuit off and verify the datasheet before wiring.",
 };
@@ -41,7 +43,7 @@ describe("AI component scanner", () => {
     invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(mockResult) } }] });
     const caller = componentScannerRouter.createCaller({ user: { id: 1 } } as any);
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "It may be a BC547" })).resolves.toEqual(mockResult);
-    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 2400, response_format: expect.objectContaining({ type: "json_schema" }) }));
+    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({ model: "gemini-3-flash-preview", maxTokens: 2600, response_format: expect.objectContaining({ type: "json_schema" }) }));
     expect(componentAnalysis.parse(mockResult)).toEqual(mockResult);
   });
 
@@ -50,20 +52,28 @@ describe("AI component scanner", () => {
     invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
     await expect(caller.analyze({ imageDataUrl: validImage, hint: "BC547" })).resolves.toMatchObject({
       analysisSource: "fallback",
-      partNumber: "BC547 reference example — not photo-verified",
+      title: "BC547 reference example — not photo-verified",
       confidence: "low",
     });
     invokeLLM.mockResolvedValueOnce({ choices: [{ message: { content: "not valid structured JSON" } }] });
     await expect(caller.analyze({ imageDataUrl: validImage })).resolves.toMatchObject({
       analysisSource: "fallback",
-      partNumber: "Uncertain component — fallback guidance",
+      title: "Uncertain object — fallback guidance",
       confidence: "low",
+    });
+    invokeLLM.mockRejectedValueOnce(new Error("upstream unavailable"));
+    await expect(caller.analyze({ imageDataUrl: validImage, hint: "This is a car" })).resolves.toMatchObject({
+      analysisSource: "fallback",
+      objectCategory: "vehicle",
+      title: "Vehicle reference guide — not photo-verified",
     });
   });
 
   it("keeps scanner analysis authenticated, rate-limited, transient, and separate from existing welcome behavior", () => {
     expect(scannerRouter).toContain("protectedProcedure");
     expect(scannerRouter).toContain("MAX_ANALYSIS_PAYLOAD_CHARS");
+    expect(scannerRouter).toContain("universal_object_analysis");
+    expect(scannerRouter).toContain('objectCategory: "vehicle"');
     expect(scannerRouter).not.toContain("MAX_IMAGE_BYTES");
     expect(scannerPage).toContain("prepareImageForAnalysis");
     expect(scannerPage).toContain("INITIAL_MAX_ANALYSIS_DIMENSION");
@@ -88,6 +98,8 @@ describe("AI component scanner", () => {
     expect(scannerPage).toContain("friendlyAnalysisError");
     expect(scannerPage).toContain("The analyzer returned an unexpected response.");
     expect(scannerPage).toContain("Fallback reference guide:");
+    expect(scannerPage).toContain("Universal Object &amp; Component Scanner");
+    expect(scannerPage).toContain("Pin guidance");
     expect(scannerPage).not.toContain("navigator.mediaDevices.getUserMedia");
     expect(scannerPage).not.toContain("MediaStream");
     expect(scannerPage).not.toContain("Live device camera preview");
