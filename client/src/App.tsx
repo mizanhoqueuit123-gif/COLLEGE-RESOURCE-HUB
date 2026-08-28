@@ -56,14 +56,15 @@ function App() {
         defaultTheme="light"
         switchable
       >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-          <WelcomeSplash />
-          <GlobalCommandPalette />
-          <PwaInstallPrompt />
-          <AcademicChatWidget />
-        </TooltipProvider>
+          <PwaInstallPrompt>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+              <WelcomeSplash />
+              <GlobalCommandPalette />
+              <AcademicChatWidget />
+            </TooltipProvider>
+          </PwaInstallPrompt>
       </ThemeProvider>
     </ErrorBoundary>
   );

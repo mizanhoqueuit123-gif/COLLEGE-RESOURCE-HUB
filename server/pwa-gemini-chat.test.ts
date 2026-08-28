@@ -5,6 +5,9 @@ import { appRouter } from "./routers";
 import { commandKind } from "../client/src/components/AcademicChatWidget";
 
 const app = readFileSync(resolve(import.meta.dirname, "../client/src/App.tsx"), "utf8");
+const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
+const prompt = readFileSync(resolve(import.meta.dirname, "../client/src/components/PwaInstallPrompt.tsx"), "utf8");
+const sidebar = readFileSync(resolve(import.meta.dirname, "../client/src/components/ui/sidebar.tsx"), "utf8");
 const html = readFileSync(resolve(import.meta.dirname, "../client/index.html"), "utf8");
 const manifest = readFileSync(resolve(import.meta.dirname, "../client/public/manifest.webmanifest"), "utf8");
 const worker = readFileSync(resolve(import.meta.dirname, "../client/public/sw.js"), "utf8");
@@ -16,9 +19,29 @@ describe("PWA and Gemini academic assistant", () => {
     expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
     expect(manifest).toContain('"display": "standalone"');
     expect(manifest).toContain('"start_url": "/"');
-    expect(worker).toContain('CACHE_NAME');
+    expect(manifest).toContain('"scope": "/"');
+    expect(manifest).toContain('"display_override"');
+    expect(manifest).toContain('"sizes": "192x192"');
+    expect(manifest).toContain('"sizes": "512x512"');
+    expect(manifest).toContain('"type": "image/png"');
+    expect(html).toContain('rel="apple-touch-icon" sizes="180x180"');
+    expect(worker).toContain('CACHE_NAME = "uit-resource-hub-shell-v2"');
     expect(worker).toContain('self.addEventListener("fetch"');
-    expect(app).toContain("<PwaInstallPrompt />");
+    expect(worker).toContain('requestUrl.pathname.startsWith("/api/")');
+    expect(worker).toContain('cache: "no-store"');
+    expect(prompt).toContain('navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })');
+    expect(prompt).toContain('beforeinstallprompt');
+    expect(prompt).toContain('appinstalled');
+    expect(prompt).toContain('promptInstall');
+    expect(app).toContain("<PwaInstallPrompt>");
+    expect(home).toContain('aria-controls="mobile-navigation"');
+    expect(home).toContain('max-h-[calc(100svh-4.7rem)]');
+    expect(home).toContain('overflow-y-auto overscroll-contain');
+    expect(home).toContain('top-full z-[60]');
+    expect(home).toContain('min-h-12');
+    expect(sidebar).toContain('z-[70] h-svh max-h-svh');
+    expect(sidebar).toContain('overflow-y-auto overscroll-contain');
+    expect(sidebar).toContain('default: "h-11 text-sm"');
   });
 
   it("mounts the floating chat UI and keeps Gemini credentials server-only", () => {

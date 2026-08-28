@@ -1,14 +1,18 @@
 {
+  "id": "/",
   "name": "UIT Resource Hub",
   "short_name": "UIT Hub",
   "description": "Approved academic resources for University Institute of Technology students.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "portrait-primary",
   "background_color": "#f1f5f9",
   "theme_color": "#1e1b4b",
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "/manus-storage/uit-resource-hub-pwa-icon_a9d95c29.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/manus-storage/uit-resource-hub-pwa-icon_a9d95c29.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/manus-storage/uit-resource-hub-icon-192_8120faaa.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/manus-storage/uit-resource-hub-icon-512_6bd1a810.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

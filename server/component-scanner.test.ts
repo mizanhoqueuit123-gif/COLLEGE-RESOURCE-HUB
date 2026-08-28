@@ -260,12 +260,12 @@ describe("AI component scanner", () => {
     expect(welcome).toContain("sessionStorage.getItem(storageKey)");
   });
 
-  it("removes the fixed install button while retaining background service-worker registration", () => {
-    expect(pwaPrompt).toContain('navigator.serviceWorker.register("/sw.js")');
-    expect(pwaPrompt).toContain("return null;");
-    expect(pwaPrompt).not.toContain("Install app");
+  it("keeps install controls in-page while registering the service worker globally", () => {
+    expect(pwaPrompt).toContain('navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })');
+    expect(pwaPrompt).toContain("beforeinstallprompt");
+    expect(pwaPrompt).toContain("appinstalled");
     expect(pwaPrompt).not.toContain("fixed bottom-");
-    expect(pwaPrompt).not.toContain("beforeinstallprompt");
+    expect(pwaPrompt).not.toContain("return null;");
   });
 
   it("registers clean scanner navigation without disturbing the static AEIE route", () => {

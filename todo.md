@@ -334,3 +334,8 @@
 - [x] Remove scan-flow resource lookups and material-request persistence while retaining clear stateless next-step guidance.
 - [x] Keep live Gemini analysis and the complete technical study breakdown in browser memory only until refresh or exit.
 - [x] Add regression coverage and validate zero scan-related database access, TypeScript, build, scanner layout, and platform tests before publishing.
+
+- [x] Fix the mobile navigation drawer with full-height scrolling, correct z-index, and touch-safe menu link targets.
+- [x] Harden the PWA manifest and service-worker registration for external mobile devices.
+- [x] Capture beforeinstallprompt globally and provide a clean custom install control with graceful unsupported-browser states.
+- [x] Add regression coverage and validate mobile layouts, PWA assets, TypeScript, build, and platform tests before publishing.
