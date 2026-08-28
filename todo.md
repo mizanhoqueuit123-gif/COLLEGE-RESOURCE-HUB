@@ -348,3 +348,8 @@
 - [x] Raise the mobile drawer and explicitly enable pointer events on its container and every child link/button.
 - [x] Add clear install-prompt missed-event diagnostics while retaining the visible custom install trigger.
 - [x] Add regression coverage and validate mobile hit areas, PWA feedback, TypeScript, build, and platform tests before publishing.
+
+- [x] Add a visible mobile Install App action inside the navigation drawer bound to shared beforeinstallprompt state.
+- [x] Complete the mobile drawer links with About and preserve full-row tap navigation and close behavior.
+- [x] Make the mobile profile avatar and account menu explicitly tap-driven without hover dependencies.
+- [x] Add regression coverage and validate mobile interactions, PWA install UI, TypeScript, build, and platform tests before publishing.

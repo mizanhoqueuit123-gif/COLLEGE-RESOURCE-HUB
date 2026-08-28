@@ -1,4 +1,6 @@
 import React from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -23,6 +25,7 @@ const recentResources = Array.from({ length: 6 }, (_, index) => ({
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading: false, logout: vi.fn() }) }));
 vi.mock("@/hooks/usePageMeta", () => ({ usePageMeta: vi.fn() }));
+vi.mock("@/components/PwaInstallPrompt", () => ({ usePwaInstall: () => ({ isInstalled: false, canInstall: false, promptInstall: vi.fn() }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: { public: { home: { useQuery: () => ({ isLoading: false, data: {
   stats: { branches: 6, semesters: 8, subjects: 252, resources: 6 },
   branches: [
@@ -42,10 +45,15 @@ vi.mock("wouter", () => ({
 
 import Home from "../client/src/pages/Home";
 
+const homeSource = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
+
 describe("rendered scalable homepage", () => {
   it("renders branch-first links and caps the recently approved output at four resources", () => {
     const markup = renderToStaticMarkup(React.createElement(Home));
     expect(markup).toContain("Explore resources by branch");
+    expect(homeSource).toContain('onClick={installApp}');
+    expect(homeSource).toContain('isInstalled ? "App already installed" : "Install App"');
+    expect(homeSource).toContain('href="#about"');
     expect(markup).toContain('href="/resources?branch=cse&amp;scope=branch"');
     expect(markup).toContain('href="/resources?branch=aeie&amp;scope=branch"');
     expect(markup.match(/data-recent-card/g)).toHaveLength(4);
