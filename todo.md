@@ -339,3 +339,7 @@
 - [x] Harden the PWA manifest and service-worker registration for external mobile devices.
 - [x] Capture beforeinstallprompt globally and provide a clean custom install control with graceful unsupported-browser states.
 - [x] Add regression coverage and validate mobile layouts, PWA assets, TypeScript, build, and platform tests before publishing.
+
+- [x] Fix mobile drawer rows so Branches, Catalogue, AEIE Hub, IoT Lab, Component Scanner, and Upload Notes each have reliable full-row interaction and valid navigation.
+- [x] Remove the stuck Branches-only focus/highlight behavior and close the drawer after every mobile navigation action.
+- [x] Add regression coverage and validate the mobile drawer visually, TypeScript, build, and platform tests before publishing.

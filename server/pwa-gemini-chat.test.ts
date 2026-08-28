@@ -35,6 +35,13 @@ describe("PWA and Gemini academic assistant", () => {
     expect(prompt).toContain('promptInstall');
     expect(app).toContain("<PwaInstallPrompt>");
     expect(home).toContain('aria-controls="mobile-navigation"');
+    expect(home).toContain('const closeMobileNavigation = (event: React.MouseEvent<HTMLElement>)');
+    expect(home.match(/onClick={closeMobileNavigation}/g)?.length).toBeGreaterThanOrEqual(7);
+    expect(home).toContain('href="/resources"');
+    expect(home).toContain('href="/aeie-hub"');
+    expect(home).toContain('href="/iot-lab"');
+    expect(home).toContain('href="/component-scanner"');
+    expect(home).toContain('href="/submit"');
     expect(home).toContain('max-h-[calc(100svh-4.7rem)]');
     expect(home).toContain('overflow-y-auto overscroll-contain');
     expect(home).toContain('top-full z-[60]');
