@@ -353,3 +353,8 @@
 - [x] Complete the mobile drawer links with About and preserve full-row tap navigation and close behavior.
 - [x] Make the mobile profile avatar and account menu explicitly tap-driven without hover dependencies.
 - [x] Add regression coverage and validate mobile interactions, PWA install UI, TypeScript, build, and platform tests before publishing.
+
+- [x] Enforce a full-height flex navigation wrapper with overflow-y-auto so all mobile drawer rows retain their hit areas.
+- [x] Isolate floating widgets and backdrops with pointer-events-none wrappers and pointer-events-auto only on actionable buttons.
+- [x] Elevate the drawer and every mobile link/profile control above competing layers with a supreme stacking context.
+- [x] Add regression coverage and validate mobile drawer interactions, TypeScript, build, and platform tests before publishing.
