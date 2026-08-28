@@ -44,7 +44,9 @@ describe("PWA and Gemini academic assistant", () => {
     expect(home).toContain('href="/submit"');
     expect(home).toContain('max-h-[calc(100svh-4.7rem)]');
     expect(home).toContain('overflow-y-auto overscroll-contain');
-    expect(home).toContain('top-full z-[60]');
+    expect(home).toContain('top-full z-[100001]');
+    expect(home).toContain('pointer-events-auto absolute');
+    expect(home).toContain('pointer-events-auto grid');
     expect(home).toContain('min-h-12');
     expect(sidebar).toContain('z-[70] h-svh max-h-svh');
     expect(sidebar).toContain('overflow-y-auto overscroll-contain');

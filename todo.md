@@ -343,3 +343,8 @@
 - [x] Fix mobile drawer rows so Branches, Catalogue, AEIE Hub, IoT Lab, Component Scanner, and Upload Notes each have reliable full-row interaction and valid navigation.
 - [x] Remove the stuck Branches-only focus/highlight behavior and close the drawer after every mobile navigation action.
 - [x] Add regression coverage and validate the mobile drawer visually, TypeScript, build, and platform tests before publishing.
+
+- [x] Eliminate invisible overlays and hit-testing conflicts that block mobile drawer rows below the first item.
+- [x] Raise the mobile drawer and explicitly enable pointer events on its container and every child link/button.
+- [x] Add clear install-prompt missed-event diagnostics while retaining the visible custom install trigger.
+- [x] Add regression coverage and validate mobile hit areas, PWA feedback, TypeScript, build, and platform tests before publishing.

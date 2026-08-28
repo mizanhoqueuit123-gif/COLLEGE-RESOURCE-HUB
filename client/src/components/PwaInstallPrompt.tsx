@@ -26,14 +26,24 @@ export function PwaInstallPrompt({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(error => {
+        console.error("[PWA] Service worker registration failed.", error);
+      });
     }
+
+    let beforeInstallPromptReceived = false;
+    const missedPromptTimer = window.setTimeout(() => {
+      if (!beforeInstallPromptReceived && !window.matchMedia("(display-mode: standalone)").matches) {
+        console.info("[PWA] beforeinstallprompt was not exposed; use the browser menu to install this app.");
+      }
+    }, 2500);
 
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     setIsInstalled(standalone);
 
     const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
+      beforeInstallPromptReceived = true;
       setInstallEvent(event as BeforeInstallPromptEvent);
     };
     const handleInstalled = () => {
@@ -44,8 +54,9 @@ export function PwaInstallPrompt({ children }: { children?: ReactNode }) {
     window.addEventListener("appinstalled", handleInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
-    };
+       window.removeEventListener("appinstalled", handleInstalled);
+       window.clearTimeout(missedPromptTimer);
+     };
   }, []);
 
   const value = useMemo<PwaInstallContextValue>(() => ({
