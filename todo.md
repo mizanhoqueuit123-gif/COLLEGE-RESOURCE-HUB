@@ -358,3 +358,7 @@
 - [x] Isolate floating widgets and backdrops with pointer-events-none wrappers and pointer-events-auto only on actionable buttons.
 - [x] Elevate the drawer and every mobile link/profile control above competing layers with a supreme stacking context.
 - [x] Add regression coverage and validate mobile drawer interactions, TypeScript, build, and platform tests before publishing.
+
+- [x] Add the shared Install App / App already installed control to the public desktop homepage header beside theme/profile controls.
+- [x] Preserve the mobile drawer install action and reuse the same prompt outcomes and browser-menu fallback feedback.
+- [x] Add regression coverage and validate public desktop visibility, mobile behavior, TypeScript, build, and platform tests before publishing.
