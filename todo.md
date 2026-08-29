@@ -366,3 +366,8 @@
 - [x] Audit only the catalogue notes query and resource-card PDF URL/view/download flow; leave mobile menu, top navigation, and PWA files unchanged.
 - [x] Repair View and Download handlers to use the original valid Supabase resource URL with safe new-tab and download behavior.
 - [x] Add focused notes data-flow and PDF action regression coverage, then validate console/network behavior, TypeScript, build, and platform tests before publishing.
+
+- [x] Audit only the ResourceCard mobile View/Download path and keep mobile navigation, PWA, dashboard, IoT Lab, and layout files unchanged.
+- [x] Replace the mobile-blocked about:blank view flow with mobile-safe signed URL navigation in the Notes card.
+- [x] Implement mobile-safe Blob download handling with object URLs and preserve existing desktop authentication policy.
+- [x] Add focused regression coverage and validate mobile/desktop PDF actions, TypeScript, build, and platform tests before publishing.

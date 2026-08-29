@@ -35,9 +35,14 @@ describe("authentication navigation and protected resource UI", () => {
     expect(resourceCard).toContain("trpc.student.signedDownload.useMutation");
     expect(resourceCard).toContain("trpc.public.signedDownload.useMutation");
     expect(resourceCard).toContain('window.open("about:blank", "_blank")');
-    expect(resourceCard).toContain("viewWindowRef.current.location.href = result.url");
+    expect(resourceCard).toContain('window.location.assign(url)');
+    expect(resourceCard).toContain('matchMedia("(pointer: coarse)")');
+    expect(resourceCard).toContain('response.blob()');
+    expect(resourceCard).toContain('URL.createObjectURL(blob)');
+    expect(resourceCard).toContain('URL.revokeObjectURL(objectUrl)');
+    expect(resourceCard).toContain("viewWindowRef.current.location.href = url");
     expect(resourceCard).toContain("link.download = fileName");
-    expect(resourceCard).toContain('>View <ArrowUpRight');
+    expect(resourceCard).toContain('"Opening…" : <>View <ArrowUpRight');
     expect(resourceCard).toContain('"Downloading…" : "Download"');
     expect(globalSettings).toContain("Require Login for Downloads");
     expect(globalSettings).toContain("updateDownloadAccessPolicy.useMutation");
