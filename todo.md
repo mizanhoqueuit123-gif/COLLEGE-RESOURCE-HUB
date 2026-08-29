@@ -375,3 +375,7 @@
 - [x] Audit only the ResourceCard PDF transport for binary-as-JSON response handling; leave UI, navigation, dashboard, and PWA files unchanged.
 - [x] Use the signed URL directly for View and a native anchor URL download path without fetching PDF bytes through the client API.
 - [x] Add focused regression coverage proving URL-only handling and validate TypeScript, build, mobile/desktop catalogue behavior, and platform tests before publishing.
+
+- [x] Audit only the ResourceCard PDF URL and access-policy contract; leave mobile menu, top navigation, dashboard, and PWA files unchanged.
+- [x] Replace Notes card View and Download handlers with native anchor links using a safe direct resource URL source.
+- [x] Add focused regression coverage for native anchors and preserved authentication/download-policy behavior; validate TypeScript, build, and platform tests before publishing.
