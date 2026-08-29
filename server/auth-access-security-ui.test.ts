@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const home = readFileSync(resolve(import.meta.dirname, "../client/src/pages/Home.tsx"), "utf8");
 const resourceDetail = readFileSync(resolve(import.meta.dirname, "../client/src/pages/ResourceDetail.tsx"), "utf8");
+const resourceCard = readFileSync(resolve(import.meta.dirname, "../client/src/components/public/ResourceCard.tsx"), "utf8");
 const login = readFileSync(resolve(import.meta.dirname, "../client/src/const.ts"), "utf8");
 const oauth = readFileSync(resolve(import.meta.dirname, "./_core/oauth.ts"), "utf8");
 const server = readFileSync(resolve(import.meta.dirname, "./_core/index.ts"), "utf8");
@@ -31,6 +32,13 @@ describe("authentication navigation and protected resource UI", () => {
     expect(resourceDetail).toContain("signedDownload.mutate");
     expect(resourceDetail).toContain("downloadAccessPolicy.useQuery");
     expect(resourceDetail).toContain("publicSignedDownload.mutate");
+    expect(resourceCard).toContain("trpc.student.signedDownload.useMutation");
+    expect(resourceCard).toContain("trpc.public.signedDownload.useMutation");
+    expect(resourceCard).toContain('window.open("about:blank", "_blank")');
+    expect(resourceCard).toContain("viewWindowRef.current.location.href = result.url");
+    expect(resourceCard).toContain("link.download = fileName");
+    expect(resourceCard).toContain('>View <ArrowUpRight');
+    expect(resourceCard).toContain('"Downloading…" : "Download"');
     expect(globalSettings).toContain("Require Login for Downloads");
     expect(globalSettings).toContain("updateDownloadAccessPolicy.useMutation");
   });

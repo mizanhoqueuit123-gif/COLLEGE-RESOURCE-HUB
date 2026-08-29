@@ -362,3 +362,7 @@
 - [x] Add the shared Install App / App already installed control to the public desktop homepage header beside theme/profile controls.
 - [x] Preserve the mobile drawer install action and reuse the same prompt outcomes and browser-menu fallback feedback.
 - [x] Add regression coverage and validate public desktop visibility, mobile behavior, TypeScript, build, and platform tests before publishing.
+
+- [x] Audit only the catalogue notes query and resource-card PDF URL/view/download flow; leave mobile menu, top navigation, and PWA files unchanged.
+- [x] Repair View and Download handlers to use the original valid Supabase resource URL with safe new-tab and download behavior.
+- [x] Add focused notes data-flow and PDF action regression coverage, then validate console/network behavior, TypeScript, build, and platform tests before publishing.
