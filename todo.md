@@ -379,3 +379,7 @@
 - [x] Audit only the ResourceCard PDF URL and access-policy contract; leave mobile menu, top navigation, dashboard, and PWA files unchanged.
 - [x] Replace Notes card View and Download handlers with native anchor links using a safe direct resource URL source.
 - [x] Add focused regression coverage for native anchors and preserved authentication/download-policy behavior; validate TypeScript, build, and platform tests before publishing.
+
+- [x] Audit only the ResourceCard for unavailable PDF placeholders and any background view/download preparation calls.
+- [x] Restore the same visible View and Download action elements across mobile and desktop without unavailable fallback labels.
+- [x] Remove the broken background PDF API preparation path and add focused regression coverage; validate TypeScript, build, and catalogue behavior before publishing.
