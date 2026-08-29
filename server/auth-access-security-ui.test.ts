@@ -37,9 +37,9 @@ describe("authentication navigation and protected resource UI", () => {
     expect(resourceCard).toContain('window.open("about:blank", "_blank")');
     expect(resourceCard).toContain('window.location.assign(url)');
     expect(resourceCard).toContain('matchMedia("(pointer: coarse)")');
-    expect(resourceCard).toContain('response.blob()');
-    expect(resourceCard).toContain('URL.createObjectURL(blob)');
-    expect(resourceCard).toContain('URL.revokeObjectURL(objectUrl)');
+    expect(resourceCard).toContain('function triggerNativeDownload(url: string, fileName: string)');
+    expect(resourceCard).not.toContain('response.blob()');
+    expect(resourceCard).not.toContain('URL.createObjectURL(blob)');
     expect(resourceCard).toContain("viewWindowRef.current.location.href = url");
     expect(resourceCard).toContain("link.download = fileName");
     expect(resourceCard).toContain('"Opening…" : <>View <ArrowUpRight');

@@ -371,3 +371,7 @@
 - [x] Replace the mobile-blocked about:blank view flow with mobile-safe signed URL navigation in the Notes card.
 - [x] Implement mobile-safe Blob download handling with object URLs and preserve existing desktop authentication policy.
 - [x] Add focused regression coverage and validate mobile/desktop PDF actions, TypeScript, build, and platform tests before publishing.
+
+- [x] Audit only the ResourceCard PDF transport for binary-as-JSON response handling; leave UI, navigation, dashboard, and PWA files unchanged.
+- [x] Use the signed URL directly for View and a native anchor URL download path without fetching PDF bytes through the client API.
+- [x] Add focused regression coverage proving URL-only handling and validate TypeScript, build, mobile/desktop catalogue behavior, and platform tests before publishing.
