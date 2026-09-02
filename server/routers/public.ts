@@ -21,7 +21,8 @@ export const publicRouter = router({
   taxonomy: publicProcedure.query(() => getAcademicTaxonomy()),
   resources: publicProcedure.input(filters).query(async ({ input, ctx }) => {
     const { page, pageSize, ...rest } = input;
-    const items = await listPublicResources({ ...rest, limit: pageSize, offset: (page - 1) * pageSize }, ctx.user?.id);
+    const includeSignedUrls = Boolean(ctx.user) || !(await getRequireLoginForDownloads());
+    const items = await listPublicResources({ ...rest, limit: pageSize, offset: (page - 1) * pageSize }, ctx.user?.id, includeSignedUrls);
     return { items, page, pageSize, hasMore: items.length === pageSize };
   }),
   resource: publicProcedure.input(z.object({ slug: z.string().trim().min(1).max(260) })).query(async ({ input, ctx }) => {

@@ -383,3 +383,11 @@
 - [x] Audit only the ResourceCard for unavailable PDF placeholders and any background view/download preparation calls.
 - [x] Restore the same visible View and Download action elements across mobile and desktop without unavailable fallback labels.
 - [x] Remove the broken background PDF API preparation path and add focused regression coverage; validate TypeScript, build, and catalogue behavior before publishing.
+
+- [x] Audit only ResourceCard for a public PDF URL and any parent click interception; leave mobile menu, navigation, dashboard, PWA, and layout files unchanged.
+- [x] Delete PDF onClick, fetch/axios, mutation, and helper logic and render pure View/Download anchors from signedUrl.
+- [x] Add focused regression coverage for pure HTML links and validate TypeScript, build, and catalogue behavior before publishing.
+
+- [x] Add a server-generated signedUrl field for approved PDF resources in the catalogue response while preserving private storage and access policy.
+- [x] Use the catalogue signedUrl directly in pure HTML ResourceCard View and Download anchors with no JavaScript PDF handling.
+- [x] Add focused regression coverage and validate the scoped catalogue data flow, TypeScript, build, mobile/desktop behavior, and platform tests before publishing.
