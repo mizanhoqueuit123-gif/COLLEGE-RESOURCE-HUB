@@ -19,8 +19,51 @@ export function ResourceCard({ resource }: { resource: Resource | any }) {
   const [helpfulCount, setHelpfulCount] = useState(Number(resource.helpfulCount ?? 0));
   const utils = trpc.useUtils();
   const refreshEngagement = () => { void utils.public.resources.invalidate(); void utils.public.home.invalidate(); void utils.student.bookmarks.invalidate(); void utils.student.dashboard.invalidate(); };
-  const bookmark = trpc.public.toggleBookmark.useMutation({ onSuccess: result => { setBookmarked(result.bookmarked); refreshEngagement(); toast.success(result.bookmarked ? "Saved to Saved Materials." : "Removed from Saved Materials."); }, onError: error => toast.error(error.message) });
-  const helpfulVote = trpc.public.toggleHelpful.useMutation({ onSuccess: result => { setHelpful(result.helpful); setHelpfulCount(result.helpfulCount); refreshEngagement(); toast.success(result.helpful ? "Marked as helpful." : "Helpful vote removed."); }, onError: error => toast.error(error.message) });
+  const bookmark = trpc.public.toggleBookmark.useMutation({
+    onMutate: async () => {
+      await utils.public.resources.cancel();
+      const previous = bookmarked;
+      setBookmarked(!previous);
+      return { previous };
+    },
+    onSuccess: result => {
+      if (!result || typeof result.bookmarked !== "boolean") throw new Error("The bookmark response was incomplete.");
+      setBookmarked(result.bookmarked);
+      refreshEngagement();
+      toast.success(result.bookmarked ? "Saved to Saved Materials." : "Removed from Saved Materials.");
+    },
+    onError: (error, _input, context) => {
+      if (context && typeof context.previous === "boolean") setBookmarked(context.previous);
+      const raw = error instanceof Error ? error.message : "";
+      const message = raw && !/transform response|not valid json|unexpected token/i.test(raw) ? raw : "Could not update this bookmark. Please try again.";
+      toast.error(message);
+    },
+  });
+  const helpfulVote = trpc.public.toggleHelpful.useMutation({
+    onMutate: async () => {
+      await utils.public.resources.cancel();
+      const previous = { helpful, helpfulCount };
+      setHelpful(!helpful);
+      setHelpfulCount(Math.max(0, helpfulCount + (helpful ? -1 : 1)));
+      return { previous };
+    },
+    onSuccess: result => {
+      if (!result || typeof result.helpful !== "boolean" || !Number.isFinite(Number(result.helpfulCount))) throw new Error("The helpful response was incomplete.");
+      setHelpful(result.helpful);
+      setHelpfulCount(Number(result.helpfulCount));
+      refreshEngagement();
+      toast.success(result.helpful ? "Marked as helpful." : "Helpful vote removed.");
+    },
+    onError: (error, _input, context) => {
+      if (context?.previous) {
+        setHelpful(context.previous.helpful);
+        setHelpfulCount(context.previous.helpfulCount);
+      }
+      const raw = error instanceof Error ? error.message : "";
+      const message = raw && !/transform response|not valid json|unexpected token/i.test(raw) ? raw : "Could not update this helpful vote. Please try again.";
+      toast.error(message);
+    },
+  });
   const requireStudent = (action: () => void) => { if (user) return action(); startLogin(`/resource/${resource.slug}`); };
   const resourceTags = deriveResourceTags(resource).slice(0, 3);
   return <article className="premium-card group relative overflow-hidden bg-white rounded-xl p-5 shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 border border-slate-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
