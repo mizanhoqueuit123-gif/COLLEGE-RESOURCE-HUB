@@ -392,13 +392,13 @@
 - [x] Use the catalogue signedUrl directly in pure HTML ResourceCard View and Download anchors with no JavaScript PDF handling.
 - [x] Add focused regression coverage and validate the scoped catalogue data flow, TypeScript, build, mobile/desktop behavior, and platform tests before publishing.
 
-- [ ] Inventory public tables, ownership columns, current RLS state, and application/service-role access patterns.
-- [ ] Design least-privilege public-read and authenticated/admin-write RLS policies without changing signed PDF storage or URL behavior.
-- [ ] Apply and verify the RLS migration through the managed database path, then run PDF/catalogue regression checks and document exact SQL and verification steps.
+- [x] Inventory public tables, ownership columns, current RLS state, and application/service-role access patterns.
+- [x] Design least-privilege public-read and authenticated/admin-write RLS policies without changing signed PDF storage or URL behavior.
+- [x] Apply and verify the RLS migration through the managed database path, then run PDF/catalogue regression checks and document exact SQL and verification steps.
 
-- [ ] Confirm bookmarks and resource_helpful_votes schema, ownership columns, current RLS, and application write paths.
-- [ ] Prepare least-privilege authenticated own-row SELECT/INSERT/UPDATE/DELETE policies for both tables.
-- [ ] Provide or apply the scoped SQL and verification queries without changing unrelated tables or features.
+- [x] Confirm bookmarks and resource_helpful_votes schema, ownership columns, current RLS, and application write paths.
+- [x] Prepare least-privilege authenticated own-row SELECT/INSERT/UPDATE/DELETE policies for both tables.
+- [x] Provide or apply the scoped SQL and verification queries without changing unrelated tables or features.
 
 - [x] Audit only the ResourceCard bookmark/helpful mutation calls and response/error transformation path; leave RLS SQL, navigation, PWA, dashboard, and PDF code unchanged.
 - [x] Fix the client mutation handling with safe typed tRPC success/error behavior and no custom fetch or JSON parsing.
